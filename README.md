@@ -4,9 +4,20 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 ![O aplicativo](imagens/app.png)
 
-## Download pausado
+## Instalar
 
-Antivírus estão acusando o instalador, então ele saiu do ar enquanto preparamos um formato que não precisa de programa. Se você já baixou, não libere o arquivo no antivírus: apague e espere a próxima versão.
+**Versão em teste.** Um antivírus ainda pode reclamar: veja [Antivírus](#antivírus) antes de liberar qualquer coisa.
+
+1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/raw/main/Refuge-PT-BR.zip).
+2. Feche o jogo e extraia o zip inteiro na pasta dele, a mesma do `PRM.exe`. O `Refuge PT-BR.exe` e a pasta `PTBR` ficam juntos ali.
+3. Dê dois cliques em `Refuge PT-BR.exe` e clique em **Instalar em português**.
+4. Abra o jogo pelo patcher, como sempre.
+
+Extraiu em outro lugar? Abra o aplicativo, mostre a pasta do jogo e siga o que ele pedir.
+
+**Atualizar:** abra o aplicativo de novo. Se tiver versão nova, aparece o botão **Atualizar**. De vez em quando a versão nova pede o zip de novo, e o aplicativo avisa.
+
+**Remover:** abra o aplicativo e clique em **Remover**. O jogo volta para o inglês. Para apagar de vez, depois disso apague a pasta `PTBR` e o aplicativo.
 
 ## O que fica em português
 
@@ -23,6 +34,26 @@ O aplicativo liga a tradução movendo o `ptbr.asi` da pasta `PTBR` para a pasta
 Quando sai um patch, o que for novo aparece em inglês até a próxima atualização da tradução.
 
 O código está aqui: o módulo em [modulo](modulo) e o aplicativo em [app](app). A pasta [dist](dist) é de onde o aplicativo baixa as atualizações: são só textos, nunca programas, e cada versão é assinada.
+
+## Antivírus
+
+O programa é novo, não tem assinatura paga e troca textos na memória do jogo. Alguns antivírus desconfiam disso. O que ele faz de verdade:
+
+- **Internet:** só baixa os textos desta página do GitHub. Não envia nada seu.
+- **Arquivos:** só mexe no `ptbr.asi`, na pasta `PTBR` e na lista de conquistas do jogo.
+- **Windows:** não mexe no registro e não inicia junto com o computador. Só pede administrador se a pasta do jogo for protegida, e pergunta antes. O único programa que ele abre é o patcher do Refuge, no botão Jogar. Os links abrem no seu navegador.
+
+Não desligue o antivírus. Se ele reclamar, mande um print para o Balziere. Para saber se o seu arquivo é o original, compare a soma dele com a da tabela. No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
+
+<!-- somas -->
+| Arquivo da 1.0.2 | SHA-256 |
+|---|---|
+| `Refuge-PT-BR.zip` | `a7f9d38f0236eaaa8808ecee79e66412bba89931b3b117d374c9d5f102eef9c9` |
+| `Refuge PT-BR.exe` | `cae8fabdc1b0371f4bdb04cfb0a5de98f088304983c842bfc7b4be2c3a7fe12b` |
+| `PTBR/ptbr.asi` | `2d12f60f9037ac19f8f0cdcee15ecc930f9cb0620d8f94123a7ec4a7896bdbc8` |
+<!-- /somas -->
+
+**Quer conferir pelo código?** O mesmo código gera sempre os mesmos arquivos. `python app/compilar.py` faz o aplicativo com o compilador que já vem no Windows, e `modulo/compilar.sh` faz o módulo com o `ziglang` 0.17.1 do Python. As somas têm que dar iguais às da tabela.
 
 ## Achou algo errado?
 

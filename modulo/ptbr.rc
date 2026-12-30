@@ -1,0 +1,19 @@
+#pragma code_page(65001)
+1 VERSIONINFO
+FILEVERSION 1,0,2,0
+PRODUCTVERSION 1,0,2,0
+FILEOS 0x4
+FILETYPE 0x2
+BEGIN
+  BLOCK "StringFileInfo" BEGIN BLOCK "041604B0" BEGIN
+    VALUE "CompanyName", "Balziere"
+    VALUE "FileDescription", "Tradução do Refuge para português: troca os textos na tela do jogo"
+    VALUE "FileVersion", "1.0.2.0"
+    VALUE "InternalName", "ptbr"
+    VALUE "OriginalFilename", "ptbr.asi"
+    VALUE "ProductName", "Refuge PT-BR"
+    VALUE "ProductVersion", "1.0.2.0"
+    VALUE "Comments", "Código aberto: https://github.com/Balziere44/refuge-ptbr"
+  END END
+  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x416, 1200 END
+END

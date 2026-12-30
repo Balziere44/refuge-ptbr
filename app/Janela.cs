@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Instala, atualiza e remove a tradução do Refuge para português")]
 [assembly: AssemblyProduct("Refuge PT-BR")]
 [assembly: AssemblyCompany("Balziere")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
 
 namespace RefugePtBr
 {
@@ -94,7 +94,7 @@ namespace RefugePtBr
             FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(S(560), S(424));
 
             var capa = new PictureBox { Bounds = new Rectangle(0, 0, S(560), S(150)), SizeMode = PictureBoxSizeMode.Zoom };
-            try { capa.Image = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("capa.png")); } catch (Exception) { }
+            try { capa.Image = Image.FromFile(Path.Combine(Aqui, "PTBR", "capa.png")); } catch (Exception) { }
             titulo = Texto("", 32, 170, 496, 34, 15f, Marfim, true);
             detalhe = Texto("", 32, 206, 496, 62, 10f, Suave, false);
             barra = new ProgressBar { Bounds = new Rectangle(S(32), S(268), S(496), S(4)), Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 25, Visible = false };

@@ -11,6 +11,7 @@
 !/modulo/ptbr.c
 !/modulo/compilar.sh
 !/modulo/estavel.py
+!/modulo/ptbr.rc
 !/app/
 !/app/*
 __pycache__/

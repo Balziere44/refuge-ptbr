@@ -133,7 +133,8 @@ namespace RefugePtBr
             ExigirJogoFechado(p);
             var tem = NaPasta(p); string modulo = File.Exists(Guardado(p)) ? Guardado(p) : Asi(p);
             if (tem == null) throw new Aviso("Falta a pasta PTBR. Extraia o zip inteiro na pasta do jogo: o aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe. Se a pasta está aí, o antivírus pode ter apagado o ptbr.asi.");
-            if (novo != null && novo.Versao > tem.Versao && !PedeZip(p, novo))
+            bool cortado = Sha(File.ReadAllBytes(Textos(p))) != tem.Textos;
+            if (novo != null && (novo.Versao > tem.Versao || (cortado && novo.Versao == tem.Versao)) && !PedeZip(p, novo))
             {
                 diz("Baixando a atualização..."); byte[] textos, conquistas; string v = novo.Versao + "/";
                 try
@@ -173,13 +174,12 @@ namespace RefugePtBr
             Gravar(original, b); Gravar(atual, prontas);
         }
 
-        /// <summary>Writes beside the old file and then swaps, so a full disk or a power cut never leaves half a file.</summary>
+        /// <summary>Writes over the file. Writing a copy beside it, deleting the old one and renaming is what ransomware does, and Kaspersky stops
+        /// the program for it. A write cut in half shows in the sum: texts are downloaded again, the rest comes back from the zip.</summary>
         static void Gravar(string destino, byte[] b)
         {
-            string novo = destino + ".novo";
-            File.WriteAllBytes(novo, b);
-            if (File.Exists(destino)) { File.SetAttributes(destino, FileAttributes.Normal); File.Delete(destino); }
-            File.Move(novo, destino);
+            if (File.Exists(destino)) File.SetAttributes(destino, FileAttributes.Normal);
+            File.WriteAllBytes(destino, b);
         }
 
         public static void Remover(string p, Action<string> diz)

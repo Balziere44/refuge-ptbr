@@ -40,6 +40,7 @@ r, s = run('instalar'); check('a broken download changes nothing', r == 2 and (g
 publish(up(1), asi, new); good = (web / 'versao.txt').read_bytes(); (web / 'versao.txt').write_bytes(good.replace(up(1).encode(), up(2).encode()))
 r, s = run('instalar'); check('a manifest with a bad signature is ignored', f'versao {V} inteira True' in s and (game / 'PTBR/textos.dat').read_bytes() == txt, s); (web / 'versao.txt').write_bytes(good)
 r, s = run('instalar'); check('updates from the web', f'versao {up(1)} inteira True' in s and (game / 'PTBR/textos.dat').read_bytes() == new, s); check('achievements follow the update', A.read_bytes() == cq and (game / 'PTBR/achievement_list_EN.lub').read_bytes() == orig)
+(game / 'PTBR/textos.dat').write_bytes(new[:9000]); r, s = run('instalar'); check('a file cut in half is downloaded again', f'versao {up(1)} inteira True' in s and (game / 'PTBR/textos.dat').read_bytes() == new, (r, s))
 publish(up(2), asi + b'x', txt); r, s = run('instalar'); check('a version with another module waits for the zip', f'versao {up(1)} inteira True' in s and ON.read_bytes() == asi, s)
 publish(up(3), asi, txt, app='99.0.0'); r, s = run('instalar'); check('a version for a newer app waits for the zip', f'versao {up(1)} inteira True' in s, s)
 ON.write_bytes(asi[:-1] + b'x'); r, s = run('ver'); check('a swapped module is noticed', 'inteira False' in s, s); r, s = run('instalar', base=NONET); check('and refused', r == 2, (r, s))
