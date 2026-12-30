@@ -27,11 +27,12 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$ver" ]; then echo "::error::the tag is $GITHUB_REF_NAME and the manifest says $ver"; exit 1; fi
           bash modulo/compilar.sh; python app/compilar.py "$RUNNER_TEMP/app.exe"
           python app/empacotar.py "$RUNNER_TEMP/app.exe" modulo/ptbr.asi Refuge-PT-BR.zip | tee "$RUNNER_TEMP/somas.txt"
+          python app/empacotar.py - modulo/ptbr.asi Refuge-PT-BR-sem-aplicativo.zip
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
           { echo "$nota"; echo; echo "Baixe o \`Refuge-PT-BR.zip\` aqui embaixo e siga o [passo a passo](https://github.com/$GITHUB_REPOSITORY#instalar)."; echo
             echo "O GitHub compilou o código desta página e montou o zip. SHA-256:"; echo; echo '```'; sha256sum Refuge-PT-BR.zip | tr -d '*'; grep -E 'exe|asi' "$RUNNER_TEMP/somas.txt"; echo '```'; } > "$RUNNER_TEMP/n.md"
       - shell: powershell
-        run: ./app/defender.ps1 Refuge-PT-BR.zip modulo/ptbr.asi
+        run: ./app/defender.ps1 Refuge-PT-BR.zip modulo/ptbr.asi Refuge-PT-BR-sem-aplicativo.zip
       - if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v3
         with: {subject-path: Refuge-PT-BR.zip}
