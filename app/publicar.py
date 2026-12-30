@@ -4,7 +4,7 @@
     python app/publicar.py 1.0.1 "what is new" --enviar    the same, then commit, push and wait until players can see it
 
 A version with only new texts reaches the players by the app's Atualizar button. If ptbr.c or the app changed, the app asks them for the new zip."""
-import gzip, hashlib, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+import gzip, hashlib, io, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; F = ROOT / 'ferramentas'; PY = sys.executable; JOGO = Path(r'E:\Refuge')
 send = '--enviar' in sys.argv; ver, nota = [a for a in sys.argv[1:] if a != '--enviar']
@@ -54,11 +54,13 @@ for i in range(40):
     except OSError: pass
     time.sleep(10)
 else: stop('pushed, but GitHub still serves the old version; look again in a few minutes')
-# GitHub builds the program from the source and puts the zip in Releases (.github/workflows/release.yml)
-for i in range(30):
+# GitHub builds the programs from the source and puts its own zip in Releases (.github/workflows/release.yml); only the app may differ from the one built here, by the compiler version
+for i in range(40):
     try:
-        with urllib.request.urlopen(f'https://github.com/Balziere44/refuge-ptbr/releases/download/v{ver}/Refuge-PT-BR.zip', timeout=30) as r:
-            if sha(r.read()) == sha((ROOT / 'Refuge-PT-BR.zip').read_bytes()): print(f'v{ver} is in Releases'); sys.exit()
+        with urllib.request.urlopen(f'https://github.com/Balziere44/refuge-ptbr/releases/download/v{ver}/Refuge-PT-BR.zip', timeout=30) as r: b = r.read()
+        g = zipfile.ZipFile(io.BytesIO(b))
+        if g.namelist() != z.namelist() or any(g.read(n) != z.read(n) for n in g.namelist() if n != 'Refuge PT-BR.exe'): stop('the zip in Releases is not this version')
+        z.close(); (ROOT / 'Refuge-PT-BR.zip').write_bytes(b); print(f'v{ver} is in Releases', sha(b)); sys.exit()
     except OSError: pass
     time.sleep(10)
 stop('the release did not come out; see https://github.com/Balziere44/refuge-ptbr/actions')

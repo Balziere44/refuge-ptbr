@@ -43,17 +43,9 @@ O programa é novo, não tem assinatura paga e troca textos na memória do jogo.
 - **Arquivos:** só mexe no `ptbr.asi`, na pasta `PTBR` e na lista de conquistas do jogo.
 - **Windows:** não mexe no registro e não inicia junto com o computador. Só pede administrador se a pasta do jogo for protegida, e pergunta antes. O único programa que ele abre é o patcher do Refuge, no botão Jogar. Os links abrem no seu navegador.
 
-Não desligue o antivírus. Se ele reclamar, mande um print para o Balziere. Para saber se o seu arquivo é o original, compare a soma dele com a da tabela. No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
+Não desligue o antivírus. Se ele reclamar, mande um print para o Balziere. Para saber se o seu zip é o original, compare a soma dele com a que está na [página da versão](https://github.com/Balziere44/refuge-ptbr/releases/latest). No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
 
-<!-- somas -->
-| Arquivo da 1.0.2 | SHA-256 |
-|---|---|
-| `Refuge-PT-BR.zip` | `a7f9d38f0236eaaa8808ecee79e66412bba89931b3b117d374c9d5f102eef9c9` |
-| `Refuge PT-BR.exe` | `cae8fabdc1b0371f4bdb04cfb0a5de98f088304983c842bfc7b4be2c3a7fe12b` |
-| `PTBR/ptbr.asi` | `2d12f60f9037ac19f8f0cdcee15ecc930f9cb0620d8f94123a7ec4a7896bdbc8` |
-<!-- /somas -->
-
-**Quer conferir pelo código?** O mesmo código gera sempre os mesmos arquivos. `python app/compilar.py` faz o aplicativo com o compilador que já vem no Windows, e `modulo/compilar.sh` faz o módulo com o `ziglang` 0.17.1 do Python. As somas têm que dar iguais às da tabela.
+**Quer conferir pelo código?** Quem monta o zip é o GitHub, não o meu computador: ele [compila o código desta página](.github/workflows/release.yml), publica e assina um [comprovante](https://github.com/Balziere44/refuge-ptbr/attestations) de que o arquivo saiu daqui. Com o `gh` instalado: `gh attestation verify Refuge-PT-BR.zip --repo Balziere44/refuge-ptbr`.
 
 ## Achou algo errado?
 

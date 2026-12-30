@@ -1,4 +1,5 @@
-"""Build the app from the two .cs files and print its sum, to compare with the one in the README: python compilar.py [file.exe]"""
+"""Build the app from the two .cs files with the compiler that comes with Windows, and print its sum: python compilar.py [file.exe]
+Another version of that compiler gives another sum; the one players get is built by GitHub."""
 import hashlib, subprocess, sys
 from pathlib import Path
 APP = Path(__file__).resolve().parent; CSC = r'C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe'      # comes with Windows
