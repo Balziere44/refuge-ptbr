@@ -13,6 +13,8 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 3. Dê dois cliques em `Refuge PT-BR.exe` e clique em **Instalar em português**.
 4. Abra o jogo pelo patcher, como sempre.
 
+**Apareceu "O Windows protegeu o computador"?** Essa tela azul não diz que achou vírus. Ela aparece porque o programa é novo e não tem assinatura paga. Se você baixou por esta página, clique em **Mais informações** e em **Executar assim mesmo**. Se o aviso falar em **ameaça** ou **trojan**, é outra coisa: pare e veja [Antivírus](#antivírus).
+
 Extraiu em outro lugar? Abra o aplicativo, mostre a pasta do jogo e siga o que ele pedir.
 
 **Atualizar:** abra o aplicativo de novo. Se tiver versão nova, aparece o botão **Atualizar**. De vez em quando a versão nova pede o zip de novo, e o aplicativo avisa.
