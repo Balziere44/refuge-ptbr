@@ -1,11 +1,12 @@
-# GitHub builds the two programs from the source in this repository, makes the zip, signs a proof of where it came from and puts it in Releases.
+# A tag v1.2.3: GitHub builds the two programs from the source in this repository, makes the zip, tries it against Microsoft Defender,
+# signs a proof of where it came from and puts it in Releases. A push to the branch "teste" does the same and publishes nothing.
 name: release
 on:
-  push: {branches: [main], paths: [dist/versao.txt, .github/workflows/release.yml]}
+  push: {tags: ['v*'], branches: [teste]}
 permissions: {contents: write, id-token: write, attestations: write}
 jobs:
   release:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 15
     env: {GH_TOKEN: '${{ github.token }}', PYTHONIOENCODING: utf-8}
     steps:
@@ -23,17 +24,19 @@ jobs:
         run: |
           set -eE; exec 2> >(tee "$RUNNER_TEMP/err.txt" >&2); trap 'echo "::error title=line $LINENO::$BASH_COMMAND | $(tail -n 3 "$RUNNER_TEMP/err.txt" | tr "\n" " ")"' ERR
           ver=$(sed -n 's/^versao=//p' dist/versao.txt | tr -d '\r'); nota=$(sed -n 's/^notas=//p' dist/versao.txt | tr -d '\r')
-          if gh release view "v$ver" >/dev/null 2>&1; then echo "::notice title=release::v$ver is already out, nothing to do"; exit 0; fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$ver" ]; then echo "::error::the tag is $GITHUB_REF_NAME and the manifest says $ver"; exit 1; fi
           bash modulo/compilar.sh; python app/compilar.py "$RUNNER_TEMP/app.exe"
           python app/empacotar.py "$RUNNER_TEMP/app.exe" modulo/ptbr.asi Refuge-PT-BR.zip | tee "$RUNNER_TEMP/somas.txt"
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
           { echo "$nota"; echo; echo "Baixe o \`Refuge-PT-BR.zip\` aqui embaixo e siga o [passo a passo](https://github.com/$GITHUB_REPOSITORY#instalar)."; echo
             echo "O GitHub compilou o código desta página e montou o zip. SHA-256:"; echo; echo '```'; sha256sum Refuge-PT-BR.zip | tr -d '*'; grep -E 'exe|asi' "$RUNNER_TEMP/somas.txt"; echo '```'; } > "$RUNNER_TEMP/n.md"
-      - if: steps.zip.outputs.ver
+      - shell: powershell
+        run: ./app/defender.ps1 Refuge-PT-BR.zip modulo/ptbr.asi
+      - if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v3
         with: {subject-path: Refuge-PT-BR.zip}
-      - if: steps.zip.outputs.ver
+      - if: github.ref_type == 'tag'
         shell: bash
         run: |
-          gh release create "v${{ steps.zip.outputs.ver }}" Refuge-PT-BR.zip --target "$GITHUB_SHA" --title "Refuge PT-BR ${{ steps.zip.outputs.ver }}" --notes-file "$RUNNER_TEMP/n.md" --latest
+          gh release create "v${{ steps.zip.outputs.ver }}" Refuge-PT-BR.zip --verify-tag --title "Refuge PT-BR ${{ steps.zip.outputs.ver }}" --notes-file "$RUNNER_TEMP/n.md" --latest
           echo "::notice title=release::v${{ steps.zip.outputs.ver }} $(sha256sum Refuge-PT-BR.zip)"

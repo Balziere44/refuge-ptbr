@@ -58,4 +58,17 @@ r, s = run('instalar', base=NONET, zipped=away); check('and repairs a broken ins
 m = game / 'PTBR/versao.txt'; old = asi + b'old'; ON.write_bytes(old); m.write_text(m.read_text('utf-8').replace(f'versao={V}', 'versao=0.9.0').replace(sha(asi), sha(old)), 'utf-8', newline='\n')
 r, s = run('instalar', base=NONET, zipped=away); check('and brings a new module over an old version', r == 0 and f'versao {V} inteira True' in s and ON.read_bytes() == asi, (r, s))
 run('remover'); shutil.rmtree(game / 'PTBR'); (away / 'PTBR/textos.dat').write_bytes(txt[:5000]); r, s = run('instalar', base=NONET, zipped=away); check('a broken zip is refused and nothing is copied', r == 2 and not (game / 'PTBR').exists(), (r, s))
+# a version with another module: the app brings the zip of Releases, puts it beside itself and installs
+import io, zipfile
+def pack(v, asi, signed=True):
+    b = io.BytesIO(); m = (web / 'versao.txt').read_bytes()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z: [z.writestr(n, x) for n, x in {'Refuge PT-BR.exe': b'new app', 'LEIA-ME PT-BR.txt': b'x', 'PTBR/capa.png': b'x', 'PTBR/conquistas.dat': cq, 'PTBR/ptbr.asi': asi, 'PTBR/textos.dat': txt, 'PTBR/versao.txt': m}.items()]
+    d = web / f'v{v}'; d.mkdir(exist_ok=True); (d / 'Refuge-PT-BR.zip').write_bytes(b.getvalue()); p = web / 'programa.txt'; p.write_text(f'programa={v}\nzip={sha(b.getvalue())}\n', 'utf-8', newline='\n')
+    subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'app/assinar.ps1'), str(p)], check=True)
+shutil.rmtree(away); shutil.copytree(ROOT / 'pacote/PTBR', away / 'PTBR'); E = away / 'Refuge PT-BR.exe'; E.write_bytes(b'old app'); run('instalar', base=NONET, zipped=away); asi2 = asi + b'2'; same = lambda: E.read_bytes() == b'old app' and (away / 'PTBR/ptbr.asi').read_bytes() == asi and ON.read_bytes() == asi and not Path(str(E) + '.antigo').exists()
+(web / 'programa.txt').unlink(missing_ok=True); publish(up(4), asi2, txt); r, s = run('trocar', zipped=away); check('no package published yet: nothing changes', r == 0 and 'trocado' not in s and same(), (r, s))
+pack(up(4), asi2); z = web / f'v{up(4)}/Refuge-PT-BR.zip'; good = z.read_bytes(); z.write_bytes(good + b'x'); r, s = run('trocar', zipped=away); check('a package with another sum is refused', r == 2 and 'não é o original' in s and same(), (r, s)); z.write_bytes(good)
+p = web / 'programa.txt'; g = p.read_bytes(); p.write_bytes(g.replace(b'zip=', b'zip=0')[:-2] + b'\n'); r, s = run('trocar', zipped=away); check('a package with a bad signature is ignored', r == 0 and 'trocado' not in s and same(), (r, s)); p.write_bytes(g)
+r, s = run('trocar', zipped=away); check('the app changes itself', r == 0 and 'trocado' in s and E.read_bytes() == b'new app' and (away / 'PTBR/ptbr.asi').read_bytes() == asi2 and ON.read_bytes() == asi, (r, s))
+r, s = run('instalar', base=NONET, zipped=away); check('and the new one installs the new module', r == 0 and f'versao {up(4)} inteira True' in s and ON.read_bytes() == asi2 and A.read_bytes() == cq, (r, s))
 print('ALL OK' if ok else 'FAILED'); app.stdin.close(); srv.shutdown()

@@ -9,7 +9,7 @@ REFUGE EM PORTUGUÊS
 4. Abra o jogo pelo patcher, como sempre.
 
 ATUALIZAR
-Abra o "Refuge PT-BR.exe" de novo. Se tiver versão nova, aparece o botão Atualizar.
+Abra o "Refuge PT-BR.exe" de novo. Se tiver versão nova, clique em Atualizar: ele se atualiza sozinho.
 O botão Jogar também procura atualização antes de abrir o patcher.
 
 REMOVER

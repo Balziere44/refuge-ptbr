@@ -15,8 +15,8 @@ namespace RefugePtBr
     /// <summary>One version: its number, and the sum of each file.</summary>
     class Pacote
     {
-        public Version Versao = new Version(0, 0, 0), App = new Version(0, 0, 0);        // App: the oldest app that can install it
-        public string Modulo = "", Textos = "", Notas = "", Pontos = "", Conquistas = "", ConquistasDe = "", Texto = "";
+        public Version Versao = new Version(0, 0, 0), App = new Version(0, 0, 0), Programa = new Version(0, 0, 0);        // App: the oldest app that can install it; Programa: the app of that version
+        public string Modulo = "", Textos = "", Notas = "", Pontos = "", Conquistas = "", ConquistasDe = "", Texto = "", Zip = "";        // Zip: the sum of the package in Releases, from programa.txt
 
         public static Pacote Ler(string texto)
         {
@@ -27,6 +27,7 @@ namespace RefugePtBr
                 string k = linha.Substring(0, i).Trim(), v = linha.Substring(i + 1).Trim();
                 if (k == "versao") p.Versao = new Version(v);
                 else if (k == "app") p.App = new Version(v);
+                else if (k == "programa") p.Programa = new Version(v);
                 else if (k == "modulo") p.Modulo = v.ToLowerInvariant();
                 else if (k == "textos") p.Textos = v.ToLowerInvariant();
                 else if (k == "conquistas") p.Conquistas = v.ToLowerInvariant();
@@ -43,13 +44,20 @@ namespace RefugePtBr
     {
         public const string Site = "https://github.com/Balziere44/refuge-ptbr";
 #if TESTE
-        public static string Origem = "";
+        public static string Origem = Environment.GetEnvironmentVariable("REFUGE_PTBR_ORIGEM") ?? "";
+        static string Zips { get { return Origem; } }
 #else
-        const string Origem = "https://raw.githubusercontent.com/Balziere44/refuge-ptbr/main/dist/";
+        const string Origem = "https://raw.githubusercontent.com/Balziere44/refuge-ptbr/main/dist/", Zips = Site + "/releases/download/";
 #endif
+        public const string Zip = "Refuge-PT-BR.zip", Exe = "Refuge PT-BR.exe";
         const string Conquistas = "achievement_list_EN.lub";
         /// <summary>Public half of the key that signs every update. The private half never leaves the author's machine.</summary>
-        const string Chave = "<RSAKeyValue><Modulus>0P2bc3e3512lioe2bmiVETRao3UL/sNvYG75rGD84K7fKWQ2PEm7ybp2gF/NhfW3LjUXhELI1qmBYxb+dv9fbl4jEmp88aZeIcvnmJhNDuD/M/tpYqoyxZixniTWdju+GQVNghL4244lWnJzRqCZkQ5JHHtXgZd7TuIy+z1lr8ArIRUatgphOJ7xuVsFmlal+DaE+GIRiMAZJXi2y2Ud5uy0Hx83QakOg87bTIZFOPJhdqWKYU9iZ2FoTmZZKd7ArU1wR2dJUtGDiLufQgf7KjLVCvBbzZHT8+kc5Nzsikbx/tQuW0M1zogFw9bqYYDNk0Hx5I+NP/mCL9bO24i+1njpv2TlJaX17/S78AGawdzzo1of6PjLgWHcQNNEExlIXEwLW69IQWDTe8S3cuWV6TgCk2UPAVh6smwVAJB6CNkOpV5+Q4PiYST3VJxLeUUbqTbam+TWF4wMwPjFHrH0SrGnpVoxm9EFXh/1rmogx079aYmxKSR93cshInKuVhUR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+#if TESTE
+        static readonly string Chave = Environment.GetEnvironmentVariable("REFUGE_PTBR_CHAVE") ?? ChaveReal;
+#else
+        const string Chave = ChaveReal;
+#endif
+        const string ChaveReal = "<RSAKeyValue><Modulus>0P2bc3e3512lioe2bmiVETRao3UL/sNvYG75rGD84K7fKWQ2PEm7ybp2gF/NhfW3LjUXhELI1qmBYxb+dv9fbl4jEmp88aZeIcvnmJhNDuD/M/tpYqoyxZixniTWdju+GQVNghL4244lWnJzRqCZkQ5JHHtXgZd7TuIy+z1lr8ArIRUatgphOJ7xuVsFmlal+DaE+GIRiMAZJXi2y2Ud5uy0Hx83QakOg87bTIZFOPJhdqWKYU9iZ2FoTmZZKd7ArU1wR2dJUtGDiLufQgf7KjLVCvBbzZHT8+kc5Nzsikbx/tQuW0M1zogFw9bqYYDNk0Hx5I+NP/mCL9bO24i+1njpv2TlJaX17/S78AGawdzzo1of6PjLgWHcQNNEExlIXEwLW69IQWDTe8S3cuWV6TgCk2UPAVh6smwVAJB6CNkOpV5+Q4PiYST3VJxLeUUbqTbam+TWF4wMwPjFHrH0SrGnpVoxm9EFXh/1rmogx079aYmxKSR93cshInKuVhUR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
 
         // ---- the game folder
 
@@ -97,7 +105,14 @@ namespace RefugePtBr
             {
                 string t = "?t=" + DateTime.UtcNow.Ticks; byte[] m = Baixar("versao.txt" + t);
                 if (!Assinado(m, Baixar("versao.sig" + t))) return null;
-                var p = Pacote.Ler(Encoding.UTF8.GetString(m)); return p;
+                var p = Pacote.Ler(Encoding.UTF8.GetString(m));
+                try
+                {
+                    byte[] z = Baixar("programa.txt" + t); var l = Encoding.UTF8.GetString(z).Split('\n');              // "programa=<version>", "zip=<sum>"
+                    if (Assinado(z, Baixar("programa.sig" + t)) && l[0] == "programa=" + p.Versao && l[1].StartsWith("zip=") && l[1].Length == 68) p.Zip = l[1].Substring(4);
+                }
+                catch (Exception) { }                                                                                     // no package: the texts still update
+                return p;
             }
             catch (Exception) { return null; }
         }
@@ -109,10 +124,12 @@ namespace RefugePtBr
 
         static byte[] Tudo(Stream s) { using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
 
-        static byte[] Baixar(string arquivo)
+        static byte[] Baixar(string arquivo) { return BaixarDe(Origem + arquivo); }
+
+        static byte[] BaixarDe(string url)
         {
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;      // TLS 1.2, which .NET 4 does not name
-            var r = (HttpWebRequest)WebRequest.Create(Origem + arquivo);
+            var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "refuge-ptbr"; r.Timeout = r.ReadWriteTimeout = 15000;
             using (var a = r.GetResponse()) using (var s = a.GetResponseStream()) return Tudo(s);
         }
@@ -124,7 +141,7 @@ namespace RefugePtBr
             using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant();
         }
 
-        // ---- turn on, update, turn off. The app never writes a program: the module comes in the zip and only changes place; the internet brings texts.
+        // ---- turn on, update, turn off. Most updates are only texts. One with another module or app brings the zip of Releases, and only the one whose sum is signed.
 
         /// <summary>True when the zip was extracted at "de", away from the game, and the game at "p" has no translation, an older one or a broken one.</summary>
         public static bool Traz(string de, string p)
@@ -186,7 +203,38 @@ namespace RefugePtBr
         /// <summary>True when a published version needs a new zip, because its module is another one or it asks for a newer app.</summary>
         public static bool PedeZip(string p, Pacote novo)
         {
-            var tem = NaPasta(p); return tem != null && novo != null && novo.Versao > tem.Versao && (novo.Modulo != tem.Modulo || novo.App > System.Reflection.Assembly.GetExecutingAssembly().GetName().Version);
+            var tem = NaPasta(p); return tem != null && novo != null && novo.Versao > tem.Versao && (novo.Modulo != tem.Modulo || novo.App > Eu);
+        }
+
+        static readonly Version Eu = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+
+        /// <summary>True when this app can bring that new package by itself: it is published, signed, and has another module or a newer app.</summary>
+        public static bool Troca(string p, Pacote novo) { return novo != null && novo.Zip != "" && (novo.Programa > Eu || PedeZip(p, novo)); }
+
+        /// <summary>Downloads the package from Releases, checks its sum against the signed one, and puts it where this app is: the folder PTBR and the app itself.
+        /// Then the new app opens and installs. Until the last step the old app is whole, and it comes back if the new one cannot be written.</summary>
+        public static void Trocar(string de, string exe, string p, Pacote novo, Action<string> diz)
+        {
+            ExigirJogoFechado(p); diz("Baixando a versão nova..."); byte[] zip; var a = new System.Collections.Generic.Dictionary<string, byte[]>();
+            try { zip = BaixarDe(Zips + "v" + novo.Versao + "/" + Zip); }
+            catch (Exception e) { throw new Aviso("Não consegui baixar a versão nova agora. Confira a internet e tente de novo. (" + e.Message + ")"); }
+            if (Sha(zip) != novo.Zip) throw new Aviso("O pacote baixado não é o original, então não usei. Tente de novo daqui a pouco.");
+            using (var z = new ZipArchive(new MemoryStream(zip)))
+                foreach (var n in new[] { Exe, "PTBR/capa.png", "PTBR/conquistas.dat", "PTBR/textos.dat", "PTBR/ptbr.asi", "PTBR/versao.txt" }) using (var s = z.GetEntry(n).Open()) a[n] = Tudo(s);
+            if (Encoding.UTF8.GetString(a["PTBR/versao.txt"]) != novo.Texto) throw new Aviso("O pacote baixado não é o desta versão. Tente de novo daqui a pouco.");
+            diz("Trocando o aplicativo..."); Directory.CreateDirectory(Pasta(de));
+            foreach (var x in a) if (x.Key != Exe) Gravar(Path.Combine(de, x.Key.Replace('/', '\\')), x.Value);
+            string antigo = exe + Antigo; if (File.Exists(antigo)) File.Delete(antigo);
+            File.Move(exe, antigo);                                                                                       // Windows lets a running program change its name, not its content
+            try { File.WriteAllBytes(exe, a[Exe]); }
+            catch (Exception) { if (File.Exists(exe)) File.Delete(exe); File.Move(antigo, exe); throw; }
+        }
+
+        const string Antigo = ".antigo";
+        /// <summary>The app that was replaced, once it has closed.</summary>
+        public static void Limpar(string exe)
+        {
+            for (int i = 0; i < 20 && File.Exists(exe + Antigo); i++) { try { File.Delete(exe + Antigo); } catch (Exception) { System.Threading.Thread.Sleep(500); } }
         }
 
         /// <summary>The game reads the achievements before it loads the module, so the ready file goes in now, when the game has

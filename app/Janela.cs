@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Instala, atualiza e remove a tradução do Refuge para português")]
 [assembly: AssemblyProduct("Refuge PT-BR")]
 [assembly: AssemblyCompany("Balziere")]
-[assembly: AssemblyVersion("1.0.3.0")]
-[assembly: AssemblyFileVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.0.4.0")]
+[assembly: AssemblyFileVersion("1.0.4.0")]
 
 namespace RefugePtBr
 {
@@ -26,7 +26,7 @@ namespace RefugePtBr
 #endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Janela(args.Length > 0 ? args[0] : null));
+            Application.Run(new Janela(args.Length > 0 ? args[0] : null, args.Length > 1 ? args[1] : null));
             return 0;
         }
 
@@ -41,6 +41,7 @@ namespace RefugePtBr
                 try
                 {
                     if (a[0] == "instalar") saida = "" + Nucleo.Instalar(p, a.Length > 3 ? a[3] : p, Nucleo.Publicado(), (x) => { });
+                    else if (a[0] == "trocar") { var n = Nucleo.Publicado(); if (Nucleo.Troca(a[3], n)) { Nucleo.Trocar(a[3], Path.Combine(a[3], Nucleo.Exe), p, n, (x) => { }); saida = "trocado"; } }
                     else if (a[0] == "remover") Nucleo.Remover(p, (x) => { });
                     bool inteira; var v = Nucleo.Instalada(p, out inteira);
                     saida += " | versao " + v + " inteira " + inteira + (v != null && inteira ? " compativel " + Nucleo.Compativel(p) : "");
@@ -82,13 +83,15 @@ namespace RefugePtBr
         public static readonly Color Fundo = Color.FromArgb(0x17, 0x13, 0x1d), Painel = Color.FromArgb(0x2a, 0x23, 0x36), Linha = Color.FromArgb(0x4a, 0x40, 0x5a), Marfim = Color.FromArgb(0xf4, 0xee, 0xe3),
             Suave = Color.FromArgb(0xc3, 0xba, 0xc9), Apagado = Color.FromArgb(0x7d, 0x74, 0x88), Ouro = Color.FromArgb(0xe7, 0xbd, 0x6a), OuroClaro = Color.FromArgb(0xf4, 0xd3, 0x92), Tinta = Color.FromArgb(0x2b, 0x1d, 0x05), Roxo = Color.FromArgb(0x3a, 0x31, 0x49);
 
-        readonly float escala; string pasta; Pacote online; bool consultou, ocupado, inteira; Version tem;
+        readonly float escala; readonly string continua; string pasta; Pacote online; bool consultou, ocupado, inteira; Version tem;
         readonly Label titulo, detalhe, onde; readonly Botao instalar, remover, jogar; readonly LinkLabel site, trocar; readonly ProgressBar barra;
 
         int S(double x) { return (int)Math.Round(x * escala); }
 
-        public Janela(string pedida)
+        /// <summary>"depois": what the app that was replaced by this one was doing, "instalar" or "jogar".</summary>
+        public Janela(string pedida, string depois)
         {
+            continua = depois;
             using (var g = CreateGraphics()) escala = g.DpiX / 96f;
             Text = "Refuge PT-BR"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); BackColor = Fundo; ForeColor = Marfim;
             FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(S(560), S(424));
@@ -105,7 +108,7 @@ namespace RefugePtBr
             site = Elo("Ajuda e novidades", 398, 386, 130, ContentAlignment.TopRight); site.LinkClicked += delegate { Abrir(Nucleo.Site); };
             Controls.Add(capa); Controls.Add(barra);
 
-            instalar.Click += delegate { if (pasta == null) Escolher(); else if (PedeZip()) Abrir(Nucleo.Site); else if (!Nucleo.Traz(Aqui, pasta) && Nucleo.NaPasta(pasta) == null) Mostrar(); else Instalar(false); };
+            instalar.Click += delegate { if (pasta == null) Escolher(); else if (PedeZip()) Abrir(Nucleo.Site + "/releases/latest"); else if (!Nucleo.Traz(Aqui, pasta) && Nucleo.NaPasta(pasta) == null) Mostrar(); else Instalar(false); };
             remover.Click += delegate { Tirar(); };
             jogar.Click += delegate { if (Atrasada() && !PedeZip()) Instalar(true); else Jogar(); };
 
@@ -130,14 +133,20 @@ namespace RefugePtBr
 
         protected override void OnShown(EventArgs e)
         {
-            base.OnShown(e); Mostrar();
+            base.OnShown(e); Mostrar(); var limpa = new Thread((ThreadStart)delegate { Nucleo.Limpar(Application.ExecutablePath); }); limpa.IsBackground = true; limpa.Start();
+            if (pasta != null && (continua == "instalar" || continua == "jogar")) { Instalar(continua == "jogar"); return; }
+#if TESTE
+            if (Environment.GetEnvironmentVariable("REFUGE_PTBR_CLIQUE") != null) { Instalar(false); return; }
+#endif
             Fundo_(delegate { online = Nucleo.Publicado(); }, delegate { consultou = true; if (!ocupado) Mostrar(); });
         }
 
         /// <summary>The newest package at hand: the one in the game folder, the one that came in the zip beside this app, or the published one.</summary>
         Pacote Nova() { var n = Nucleo.NaPasta(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta); return n == null || (online != null && online.Versao > n.Versao) ? online : n; }
-        bool PedeZip() { return Nucleo.PedeZip(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta, online); }
-        bool Atrasada() { var n = Nova(); return tem != null && (!inteira || (n != null && n.Versao > tem)); }
+        /// <summary>This app changes itself for the new one, once: the one that came from a change only installs.</summary>
+        bool Troca() { return continua == null && Nucleo.Troca(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta, online); }
+        bool PedeZip() { return !Troca() && Nucleo.PedeZip(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta, online); }
+        bool Atrasada() { var n = Nova(); return tem != null && (!inteira || (n != null && n.Versao > tem) || Troca()); }
 
         /// <summary>Reads the folder again and says how things are.</summary>
         void Mostrar()
@@ -199,14 +208,16 @@ namespace RefugePtBr
 
         void Instalar(bool depoisJoga)
         {
-            bool ja = tem != null; Version antes = tem;
+            bool ja = tem != null, trocou = false; Version antes = tem;
             Trabalhar(delegate
             {
                 online = Nucleo.Publicado() ?? online; consultou = true; bool boa; var v = Nucleo.Instalada(pasta, out boa);
+                if (Troca()) { Nucleo.Trocar(Aqui, Application.ExecutablePath, pasta, online, Dizer); if (Longe()) Nucleo.Lembrar(Aqui, pasta); trocou = true; return; }
                 if (v == null || !boa || Nucleo.Traz(Aqui, pasta) || (online != null && online.Versao > v)) Nucleo.Instalar(pasta, Aqui, online, Dizer);
                 if (Longe()) Nucleo.Lembrar(Aqui, pasta);
             }, delegate
             {
+                if (trocou) { System.Diagnostics.Process.Start(Application.ExecutablePath, "\"" + pasta.TrimEnd('\\') + "\" " + (depoisJoga ? "jogar" : "instalar")); Close(); return; }
                 Mostrar();
                 if (depoisJoga) { Jogar(); return; }
                 if (!ja && tem != null && inteira) { titulo.Text = "Instalado. Bom jogo!"; detalhe.Text = "Abra o jogo pelo patcher, como sempre, ou pelo botão Jogar. " + (Longe() ? "Guarde este aplicativo com a pasta PTBR dele: é por aqui que você atualiza e remove." : "Se algum texto aparecer em inglês, me avisa."); }

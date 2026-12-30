@@ -7,7 +7,7 @@ APP = Path(__file__).resolve().parent; CSC = r'C:\Windows\Microsoft.NET\Framewor
 
 def cs(out, *more):
     subprocess.run([CSC, '/nologo', '/target:winexe', '/platform:x86', '/optimize+', '/utf8output', '/codepage:65001', f'/out:{out}', f'/win32icon:{APP / "icone.ico"}', f'/win32manifest:{APP / "app.manifest"}',
-        '/r:System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll', *more, str(APP / 'Nucleo.cs'), str(APP / 'Janela.cs')], check=True)
+        '/r:System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll,System.IO.Compression.dll', *more, str(APP / 'Nucleo.cs'), str(APP / 'Janela.cs')], check=True)
     subprocess.run([sys.executable, str(APP.parent / 'modulo/estavel.py'), str(out)], check=True)
 
 
