@@ -1,0 +1,16 @@
+# Releases holds one package, the current one. The signed sum in dist/programa.txt reaches main only after the new package was checked;
+# then this removes the older ones. If the package named there is not in Releases with that sum, nothing is removed.
+name: limpar
+on:
+  push: {branches: [main], paths: [dist/programa.txt]}
+permissions: {contents: write}
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail; tag=v$(sed -n 's/^programa=//p' dist/programa.txt); zip=$(sed -n 's/^zip=//p' dist/programa.txt)
+          gh release download "$tag" --pattern Refuge-PT-BR.zip --dir novo; echo "$zip  novo/Refuge-PT-BR.zip" | sha256sum -c
+          for t in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do if [ "$t" != "$tag" ]; then gh release delete "$t" --yes; echo "::notice::removed $t"; fi; done

@@ -6,7 +6,7 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 ## Instalar
 
-**Versão atual: 1.0.6.** O zip é o da 1.0.5, e o botão Atualizar do aplicativo traz os textos mais novos. O Microsoft Defender acusa o `Refuge PT-BR.exe` em alguns PCs, com nomes como `Wacatac.B!ml`. Não encontramos nada malicioso no programa e tratamos como alarme falso. Se acontecer com você, leia [Antivírus](#antivírus) antes de decidir.
+**Versão atual: 1.0.6.** O Microsoft Defender acusa o `Refuge PT-BR.exe` em alguns PCs, com nomes como `Wacatac.B!ml`. Não encontramos nada malicioso no programa e tratamos como alarme falso. Se acontecer com você, leia [Antivírus](#antivírus) antes de decidir.
 
 1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/releases/latest/download/Refuge-PT-BR.zip).
 2. Feche o jogo e extraia o zip inteiro na pasta dele, a mesma do `PRM.exe`. O `Refuge PT-BR.exe` e a pasta `PTBR` ficam juntos ali.
@@ -49,7 +49,7 @@ O programa é novo, não tem assinatura paga e troca textos na memória do jogo.
 
 Para saber se o seu zip é o original, compare a soma dele com a que está na [página da versão](https://github.com/Balziere44/refuge-ptbr/releases/latest). No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
 
-**Quer conferir pelo código?** Quem monta o zip é o GitHub, não o meu computador: ele [compila o código desta página](.github/workflows/release.yml), testa com o Microsoft Defender, publica e assina um [comprovante](https://github.com/Balziere44/refuge-ptbr/attestations) de que o arquivo saiu daqui. Com o `gh` instalado: `gh attestation verify Refuge-PT-BR.zip --repo Balziere44/refuge-ptbr`.
+**Quer conferir pelo código?** Quem monta o zip é o GitHub, não o meu computador: ele [compila o código desta página](.github/workflows/release.yml) (o aplicativo, só quando o código dele muda), testa com o Microsoft Defender, publica e assina um [comprovante](https://github.com/Balziere44/refuge-ptbr/attestations) de que o arquivo saiu daqui. Com o `gh` instalado: `gh attestation verify Refuge-PT-BR.zip --repo Balziere44/refuge-ptbr`.
 
 ## Achou algo errado?
 
