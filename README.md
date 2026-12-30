@@ -17,7 +17,7 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 **Extraiu em outro lugar?** Também serve. Abra o aplicativo, mostre a pasta do jogo e clique em **Instalar em português**: ele copia para lá o que precisa. Guarde o aplicativo com a pasta `PTBR` dele, para atualizar e remover depois.
 
-**Atualizar:** abra o aplicativo de novo. Se tiver versão nova, aparece o botão **Atualizar**, e um clique resolve tudo, inclusive o próprio aplicativo. Só quem tem a 1.0.3 ou uma anterior precisa baixar o zip mais uma vez.
+**Atualizar:** abra o aplicativo de novo. Se tiver versão nova, aparece o botão **Atualizar**, e um clique resolve tudo, inclusive o próprio aplicativo. Só quem tem a 1.0.4 ou uma anterior precisa baixar o zip mais uma vez.
 
 **Remover:** abra o aplicativo e clique em **Remover**. O jogo volta para o inglês. Para apagar de vez, depois disso apague a pasta `PTBR` do jogo e o aplicativo.
 

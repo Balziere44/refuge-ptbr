@@ -29,7 +29,7 @@ env = {**os.environ, 'REFUGE_PTBR_ORIGEM': f'http://127.0.0.1:{srv.server_port}/
 for name, away in (('app in the game folder', False), ('app in another folder', True)):
     base = tmp / ('longe' if away else 'junto'); game = base / 'Jogo com acentuação'; (game / 'System').mkdir(parents=True); shutil.copy(prm, game / 'PRM.exe'); (game / 'System/achievement_list_EN.lub').write_bytes(b'x')
     home = base / 'Transferências' if away else game; (home / 'PTBR').mkdir(parents=True); exe = home / 'Refuge PT-BR.exe'; shutil.copy(tmp / 'old.exe', exe)
-    for n, b in {'capa.png': b'', 'conquistas.dat': cq, 'textos.dat': txt, 'ptbr.asi': asi, 'versao.txt': man('0.9.0', asi, '0.9.0.0')}.items(): (home / 'PTBR' / n).write_bytes(b)
+    for n, b in {'capa.png': (APP / 'capa.png').read_bytes(), 'conquistas.dat': cq, 'textos.dat': txt, 'ptbr.asi': asi, 'versao.txt': man('0.9.0', asi, '0.9.0.0')}.items(): (home / 'PTBR' / n).write_bytes(b)
     subprocess.Popen([str(exe), str(game)], env=env); on = game / 'ptbr.asi'; done = lambda: exe.exists() and exe.read_bytes() == (tmp / 'new.exe').read_bytes() and on.exists() and on.read_bytes() == asi2 and not Path(str(exe) + '.antigo').exists()
     for i in range(50):
         time.sleep(.5)

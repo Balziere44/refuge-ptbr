@@ -1,6 +1,6 @@
-versao=1.0.4
-app=1.0.4.0
-programa=1.0.4.0
+versao=1.0.5
+app=1.0.5.0
+programa=1.0.5.0
 modulo=2d12f60f9037ac19f8f0cdcee15ecc930f9cb0620d8f94123a7ec4a7896bdbc8
 textos=fd1c81a9837755720cc6cbd173c0f4ffe51a55a2dd11efe5615852ba9e98ae04
 conquistas=f785885ab9ce566849fa19d2dd498efbb1b213f90dffd5396a016d64adc205ee
