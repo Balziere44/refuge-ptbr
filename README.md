@@ -6,7 +6,7 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 ## Instalar
 
-**Versão em teste.** Um antivírus ainda pode reclamar: veja [Antivírus](#antivírus) antes de liberar qualquer coisa.
+**Versão em teste.** O Microsoft Defender está acusando o `Refuge PT-BR.exe` em alguns PCs, com nomes como `Wacatac.B!ml`. Achamos que é alarme falso e vamos pedir a revisão da Microsoft. Se ele acusar no seu, não libere: espere a resposta aqui.
 
 1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/releases/latest/download/Refuge-PT-BR.zip).
 2. Feche o jogo e extraia o zip inteiro na pasta dele, a mesma do `PRM.exe`. O `Refuge PT-BR.exe` e a pasta `PTBR` ficam juntos ali.
