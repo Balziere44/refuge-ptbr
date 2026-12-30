@@ -3,7 +3,9 @@
     python app/publicar.py 1.0.1 "what is new"             build and run every check, publish nothing
     python app/publicar.py 1.0.1 "what is new" --enviar    the same, then GitHub builds the release, and the players see it
 
-A version with only new texts reaches the players by the app's Atualizar button. If ptbr.c or the app changed, the same button brings the zip of Releases, whose sum is signed here after GitHub builds it."""
+A version with only new texts goes to main and reaches the players by the app's Atualizar button. Releases keeps the zip it has: every build of the app gives
+another file, and an antivirus verdict is tied to the file. If ptbr.c or the app changed, GitHub builds the zip, tries it against Defender and puts it in Releases;
+its sum is signed here after that, and the same button brings it."""
 import gzip, hashlib, io, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 from original import conquistas
@@ -46,24 +48,29 @@ with tempfile.TemporaryDirectory() as t:
 now = (ROOT / 'dist/versao.txt').read_text('utf-8'); sha = lambda b: hashlib.sha256(b).hexdigest(); z = zipfile.ZipFile(ROOT / 'Refuge-PT-BR.zip'); un = lambda n: gzip.decompress((ROOT / 'dist' / ver / n).read_bytes())
 if z.read('PTBR/versao.txt').decode() != now or any(field(now, k) != sha(b) for k, b in (('modulo', z.read('PTBR/ptbr.asi')), ('textos', z.read('PTBR/textos.dat')), ('conquistas', z.read('PTBR/conquistas.dat')), ('textos', un('textos.gz')), ('conquistas', un('conquistas.gz')))): stop('the zip, dist/ and the manifest do not agree')
 if live: print('players:', 'apps older than ' + field(now, 'app') + ' ask for the new zip; for the others the Atualizar button is enough')
+only = bool(live) and all(field(now, k) == field(live, k) for k in ('modulo', 'app', 'programa')) and not git('diff', '--name-only', 'origin/main', '--', 'app/Nucleo.cs', 'app/Janela.cs', 'modulo/ptbr.c')
+print('kind:', 'only texts, the zip in Releases stays as it is' if only else 'a new zip, built and tried by GitHub')
 if not send: print(f'{ver} is ready and tested, nothing was published'); sys.exit()
 
 for d in sorted((d for d in (ROOT / 'dist').iterdir() if d.is_dir()), key=lambda d: v(d.name))[:-2]: shutil.rmtree(d)         # the one before stays for who is downloading now
-# the tag first: GitHub builds the zip, tries it against Defender and puts it in Releases. main, where the players' apps look, moves only after that.
-git('add', '-A'); git('commit', '--allow-empty', '-m', f'Version {ver}: {nota}'); git('tag', '-f', f'v{ver}'); git('push', '-f', 'origin', f'refs/tags/v{ver}'); print('tag pushed, GitHub is building', flush=True)
-url = f'https://github.com/Balziere44/refuge-ptbr/releases/download/v{ver}/Refuge-PT-BR.zip'; time.sleep(120); b = None
-for i in range(40):
-    try:
-        with urllib.request.urlopen(url, timeout=30) as r: b = r.read()
-        break
-    except OSError: time.sleep(10)
-if not b: stop('the release did not come out, and nothing changed for the players; see https://github.com/Balziere44/refuge-ptbr/actions')
-g = zipfile.ZipFile(io.BytesIO(b))
-if sorted(g.namelist()) != sorted(z.namelist()) or any(g.read(n) != z.read(n) for n in g.namelist() if n != 'Refuge PT-BR.exe'): stop('the zip in Releases is not this version')       # the app may differ, by the compiler version
-if git('ls-remote', 'origin', f'refs/tags/v{ver}').split()[0] != git('rev-parse', 'HEAD').strip(): stop('the tag on GitHub is not this commit')
-z.close(); (ROOT / 'Refuge-PT-BR.zip').write_bytes(b); print(f'v{ver} is in Releases', sha(b), flush=True)
-p = ROOT / 'dist/programa.txt'; p.write_text(f'programa={ver}\nzip={sha(b)}\n', 'utf-8', newline='\n'); subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'app/assinar.ps1'), str(p)], check=True)
-git('add', '-A'); git('commit', '-m', f'The signed sum of the {ver} package'); git('push', 'origin', 'HEAD:main'); print('pushed', flush=True)
+if only: git('add', '-A'); git('commit', '--allow-empty', '-m', f'Version {ver}: {nota}'); git('push', 'origin', 'HEAD:main')
+else:
+    # the tag first: GitHub builds the zip, tries it against Defender and puts it in Releases. main, where the players' apps look, moves only after that.
+    git('add', '-A'); git('commit', '--allow-empty', '-m', f'Version {ver}: {nota}'); git('tag', '-f', f'v{ver}'); git('push', '-f', 'origin', f'refs/tags/v{ver}'); print('tag pushed, GitHub is building', flush=True)
+    url = f'https://github.com/Balziere44/refuge-ptbr/releases/download/v{ver}/Refuge-PT-BR.zip'; time.sleep(120); b = None
+    for i in range(40):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r: b = r.read()
+            break
+        except OSError: time.sleep(10)
+    if not b: stop('the release did not come out, and nothing changed for the players; see https://github.com/Balziere44/refuge-ptbr/actions')
+    g = zipfile.ZipFile(io.BytesIO(b))
+    if sorted(g.namelist()) != sorted(z.namelist()) or any(g.read(n) != z.read(n) for n in g.namelist() if n != 'Refuge PT-BR.exe'): stop('the zip in Releases is not this version')       # the app may differ, by the compiler version
+    if git('ls-remote', 'origin', f'refs/tags/v{ver}').split()[0] != git('rev-parse', 'HEAD').strip(): stop('the tag on GitHub is not this commit')
+    z.close(); (ROOT / 'Refuge-PT-BR.zip').write_bytes(b); print(f'v{ver} is in Releases', sha(b), flush=True)
+    p = ROOT / 'dist/programa.txt'; p.write_text(f'programa={ver}\nzip={sha(b)}\n', 'utf-8', newline='\n'); subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(ROOT / 'app/assinar.ps1'), str(p)], check=True)
+    git('add', '-A'); git('commit', '-m', f'The signed sum of the {ver} package'); git('push', 'origin', 'HEAD:main')
+print('pushed', flush=True)
 for i in range(40):
     try:
         if all(urllib.request.urlopen(f'https://raw.githubusercontent.com/Balziere44/refuge-ptbr/main/dist/{n}?t={time.time()}', timeout=15).read() == (ROOT / 'dist' / n).read_bytes() for n in ('versao.txt', 'versao.sig', 'programa.txt', 'programa.sig')): print(f'{ver} is live'); sys.exit()
