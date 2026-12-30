@@ -50,7 +50,15 @@ git('add', '-A'); git('commit', '-m', f'Version {ver}: {nota}'); git('push', 'or
 for i in range(40):
     try:
         with urllib.request.urlopen(f'https://raw.githubusercontent.com/Balziere44/refuge-ptbr/main/dist/versao.txt?t={time.time()}', timeout=15) as r:
-            if r.read().decode() == now: print(f'{ver} is live'); sys.exit()
+            if r.read().decode() == now: print(f'{ver} is live'); break
     except OSError: pass
     time.sleep(10)
-stop('pushed, but GitHub still serves the old version; look again in a few minutes')
+else: stop('pushed, but GitHub still serves the old version; look again in a few minutes')
+# GitHub builds the program from the source and puts the zip in Releases (.github/workflows/release.yml)
+for i in range(30):
+    try:
+        with urllib.request.urlopen(f'https://github.com/Balziere44/refuge-ptbr/releases/download/v{ver}/Refuge-PT-BR.zip', timeout=30) as r:
+            if sha(r.read()) == sha((ROOT / 'Refuge-PT-BR.zip').read_bytes()): print(f'v{ver} is in Releases'); sys.exit()
+    except OSError: pass
+    time.sleep(10)
+stop('the release did not come out; see https://github.com/Balziere44/refuge-ptbr/actions')

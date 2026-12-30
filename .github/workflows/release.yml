@@ -1,0 +1,25 @@
+# Puts the zip in Releases. Before that, GitHub builds the program from the source in this repository and stops if it is not the one in the zip.
+name: release
+on:
+  push: {branches: [main], paths: [Refuge-PT-BR.zip, .github/workflows/release.yml]}
+permissions: {contents: write}
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env: {GH_TOKEN: '${{ github.token }}', PYTHONIOENCODING: utf-8}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install ziglang==0.17.1
+      - shell: bash
+        run: |
+          set -e
+          ver=$(sed -n 's/^versao=//p' dist/versao.txt | tr -d '\r'); nota=$(sed -n 's/^notas=//p' dist/versao.txt | tr -d '\r')
+          mkdir "$RUNNER_TEMP/z"; unzip -q Refuge-PT-BR.zip -d "$RUNNER_TEMP/z"
+          bash modulo/compilar.sh; python app/compilar.py "$RUNNER_TEMP/app.exe"
+          cmp modulo/ptbr.asi "$RUNNER_TEMP/z/PTBR/ptbr.asi"; cmp "$RUNNER_TEMP/app.exe" "$RUNNER_TEMP/z/Refuge PT-BR.exe"; cmp dist/versao.txt "$RUNNER_TEMP/z/PTBR/versao.txt"
+          soma=$(sha256sum Refuge-PT-BR.zip | cut -c1-64); grep -q "$soma" README.md
+          printf '%s\n\n%s\n\nSHA-256 do zip: `%s`\n\n%s\n' "$nota" "Baixe o \`Refuge-PT-BR.zip\` aqui embaixo e siga o [passo a passo](https://github.com/$GITHUB_REPOSITORY#instalar)." "$soma" "O GitHub compilou o código desta página e chegou aos mesmos programas que estão no zip." > "$RUNNER_TEMP/n.md"
+          if gh release view "v$ver" >/dev/null 2>&1; then echo "::error::v$ver already exists, raise the version"; exit 1; fi
+          gh release create "v$ver" Refuge-PT-BR.zip --target "$GITHUB_SHA" --title "Refuge PT-BR $ver" --notes-file "$RUNNER_TEMP/n.md" --latest
+          echo "::notice title=release::v$ver $soma"

@@ -1,6 +1,9 @@
 # the working texts stay out: they would give away what players should find in the game
 *
 !/.gitignore
+!/.gitattributes
+!/.github/
+!/.github/**
 !/README.md
 !/Refuge-PT-BR.zip
 !/imagens/

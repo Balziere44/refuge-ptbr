@@ -8,7 +8,7 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 **Versão em teste.** Um antivírus ainda pode reclamar: veja [Antivírus](#antivírus) antes de liberar qualquer coisa.
 
-1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/raw/main/Refuge-PT-BR.zip).
+1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/releases/latest/download/Refuge-PT-BR.zip).
 2. Feche o jogo e extraia o zip inteiro na pasta dele, a mesma do `PRM.exe`. O `Refuge PT-BR.exe` e a pasta `PTBR` ficam juntos ali.
 3. Dê dois cliques em `Refuge PT-BR.exe` e clique em **Instalar em português**.
 4. Abra o jogo pelo patcher, como sempre.
