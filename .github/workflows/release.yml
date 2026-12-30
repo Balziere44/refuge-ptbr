@@ -11,15 +11,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install ziglang==0.17.1
+      - name: the manifest is signed with the key the app trusts
+        shell: powershell
+        run: |
+          $r = New-Object Security.Cryptography.RSACryptoServiceProvider; $r.PersistKeyInCsp = $false
+          $r.FromXmlString([regex]::Match([IO.File]::ReadAllText("$PWD\app\Nucleo.cs"), '<RSAKeyValue>.*?</RSAKeyValue>').Value)
+          $b = [IO.File]::ReadAllBytes("$PWD\dist\versao.sig"); if ($b.Length -ne 384) { $b = [Convert]::FromBase64String([Text.Encoding]::ASCII.GetString($b).Trim()) }
+          if (!$r.VerifyData([IO.File]::ReadAllBytes("$PWD\dist\versao.txt"), 'SHA256', $b)) { throw 'the signature is not valid' }; 'signature ok'
       - shell: bash
         run: |
-          set -e
+          set -eE; exec 2> >(tee "$RUNNER_TEMP/err.txt" >&2); trap 'echo "::error title=line $LINENO::$BASH_COMMAND | $(tail -n 3 "$RUNNER_TEMP/err.txt" | tr "\n" " ")"' ERR
           ver=$(sed -n 's/^versao=//p' dist/versao.txt | tr -d '\r'); nota=$(sed -n 's/^notas=//p' dist/versao.txt | tr -d '\r')
-          mkdir "$RUNNER_TEMP/z"; unzip -q Refuge-PT-BR.zip -d "$RUNNER_TEMP/z"
           bash modulo/compilar.sh; python app/compilar.py "$RUNNER_TEMP/app.exe"
-          cmp modulo/ptbr.asi "$RUNNER_TEMP/z/PTBR/ptbr.asi"; cmp "$RUNNER_TEMP/app.exe" "$RUNNER_TEMP/z/Refuge PT-BR.exe"; cmp dist/versao.txt "$RUNNER_TEMP/z/PTBR/versao.txt"
+          python app/conferir.py Refuge-PT-BR.zip "$RUNNER_TEMP/app.exe" modulo/ptbr.asi
           soma=$(sha256sum Refuge-PT-BR.zip | cut -c1-64); grep -q "$soma" README.md
           printf '%s\n\n%s\n\nSHA-256 do zip: `%s`\n\n%s\n' "$nota" "Baixe o \`Refuge-PT-BR.zip\` aqui embaixo e siga o [passo a passo](https://github.com/$GITHUB_REPOSITORY#instalar)." "$soma" "O GitHub compilou o código desta página e chegou aos mesmos programas que estão no zip." > "$RUNNER_TEMP/n.md"
-          if gh release view "v$ver" >/dev/null 2>&1; then echo "::error::v$ver already exists, raise the version"; exit 1; fi
+          if gh release view "v$ver" >/dev/null 2>&1; then
+            gh release download "v$ver" -p Refuge-PT-BR.zip -D "$RUNNER_TEMP/r"; cmp Refuge-PT-BR.zip "$RUNNER_TEMP/r/Refuge-PT-BR.zip" || { echo "::error::v$ver is out with another zip, raise the version"; exit 1; }
+            echo "::notice title=release::v$ver is already out, same zip, checked again"; exit 0
+          fi
           gh release create "v$ver" Refuge-PT-BR.zip --target "$GITHUB_SHA" --title "Refuge PT-BR $ver" --notes-file "$RUNNER_TEMP/n.md" --latest
           echo "::notice title=release::v$ver $soma"
