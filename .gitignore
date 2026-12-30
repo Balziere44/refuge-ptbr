@@ -1,0 +1,16 @@
+# the working texts stay out: they would give away what players should find in the game
+*
+!/.gitignore
+!/README.md
+!/Refuge-PT-BR.zip
+!/imagens/
+!/imagens/*
+!/dist/
+!/dist/**
+!/modulo/
+!/modulo/ptbr.c
+!/modulo/compilar.sh
+!/modulo/estavel.py
+!/app/
+!/app/*
+__pycache__/

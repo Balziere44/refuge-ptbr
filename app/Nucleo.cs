@@ -1,0 +1,237 @@
+// Everything the app does to the game folder. No window here: Janela.cs shows it, and the tests drive it from the command line.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace RefugePtBr
+{
+    /// <summary>A problem the player can read.</summary>
+    class Aviso : Exception { public Aviso(string m) : base(m) { } }
+
+    /// <summary>One version: its number, and the sum of each file.</summary>
+    class Pacote
+    {
+        public Version Versao = new Version(0, 0, 0), App = new Version(0, 0, 0);        // App: the oldest app that can install it
+        public string Modulo = "", Textos = "", Notas = "", Pontos = "", Conquistas = "", ConquistasDe = "", Texto = "";
+
+        public static Pacote Ler(string texto)
+        {
+            var p = new Pacote { Texto = texto };
+            foreach (var linha in texto.Split('\n'))
+            {
+                int i = linha.IndexOf('='); if (i < 1) continue;
+                string k = linha.Substring(0, i).Trim(), v = linha.Substring(i + 1).Trim();
+                if (k == "versao") p.Versao = new Version(v);
+                else if (k == "app") p.App = new Version(v);
+                else if (k == "modulo") p.Modulo = v.ToLowerInvariant();
+                else if (k == "textos") p.Textos = v.ToLowerInvariant();
+                else if (k == "conquistas") p.Conquistas = v.ToLowerInvariant();
+                else if (k == "conquistas_de") p.ConquistasDe = v.ToLowerInvariant();
+                else if (k == "pontos") p.Pontos = v;
+                else if (k == "notas") p.Notas = v;
+            }
+            if (p.Modulo.Length != 64 || p.Textos.Length != 64) throw new FormatException("manifest");
+            return p;
+        }
+    }
+
+    static class Nucleo
+    {
+        public const string Site = "https://github.com/Balziere44/refuge-ptbr";
+#if TESTE
+        public static string Origem = "";
+#else
+        const string Origem = "https://raw.githubusercontent.com/Balziere44/refuge-ptbr/main/dist/";
+#endif
+        const string Conquistas = "achievement_list_EN.lub";
+        /// <summary>Public half of the key that signs every update. The private half never leaves the author's machine.</summary>
+        const string Chave = "<RSAKeyValue><Modulus>0P2bc3e3512lioe2bmiVETRao3UL/sNvYG75rGD84K7fKWQ2PEm7ybp2gF/NhfW3LjUXhELI1qmBYxb+dv9fbl4jEmp88aZeIcvnmJhNDuD/M/tpYqoyxZixniTWdju+GQVNghL4244lWnJzRqCZkQ5JHHtXgZd7TuIy+z1lr8ArIRUatgphOJ7xuVsFmlal+DaE+GIRiMAZJXi2y2Ud5uy0Hx83QakOg87bTIZFOPJhdqWKYU9iZ2FoTmZZKd7ArU1wR2dJUtGDiLufQgf7KjLVCvBbzZHT8+kc5Nzsikbx/tQuW0M1zogFw9bqYYDNk0Hx5I+NP/mCL9bO24i+1njpv2TlJaX17/S78AGawdzzo1of6PjLgWHcQNNEExlIXEwLW69IQWDTe8S3cuWV6TgCk2UPAVh6smwVAJB6CNkOpV5+Q4PiYST3VJxLeUUbqTbam+TWF4wMwPjFHrH0SrGnpVoxm9EFXh/1rmogx079aYmxKSR93cshInKuVhUR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+
+        // ---- the game folder
+
+        public static bool EhPastaDoJogo(string p) { return p != null && File.Exists(Path.Combine(p, "PRM.exe")) && Directory.Exists(Path.Combine(p, "System")); }
+        static string Asi(string p) { return Path.Combine(p, "ptbr.asi"); }                  // on: the game loads it from here
+        static string Guardado(string p) { return Path.Combine(Pasta(p), "ptbr.asi"); }      // off: where the zip brings it and where Remover puts it back
+        static string Prontas(string p) { return Path.Combine(Pasta(p), "conquistas.dat"); }
+        static string Pasta(string p) { return Path.Combine(p, "PTBR"); }
+        static string Textos(string p) { return Path.Combine(Pasta(p), "textos.dat"); }
+        static string Marca(string p) { return Path.Combine(Pasta(p), "versao.txt"); }
+
+        /// <summary>What the folder PTBR holds, or null when the player did not extract all of the zip.</summary>
+        public static Pacote NaPasta(string p)
+        {
+            try { return File.Exists(Textos(p)) && (File.Exists(Asi(p)) || File.Exists(Guardado(p))) ? Pacote.Ler(File.ReadAllText(Marca(p))) : null; }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>The version that is on, or null. "inteira" is false when a file is missing or is not the one of that version.</summary>
+        public static Version Instalada(string p, out bool inteira)
+        {
+            inteira = false; if (!File.Exists(Asi(p))) return null;
+            var m = NaPasta(p); if (m == null) return new Version(0, 0, 0);
+            inteira = !File.Exists(Guardado(p)) && Sha(File.ReadAllBytes(Asi(p))) == m.Modulo && Sha(File.ReadAllBytes(Textos(p))) == m.Textos;
+            return m.Versao;
+        }
+
+        public static void ExigirJogoFechado(string p)
+        {
+            string exe = Path.GetFullPath(Path.Combine(p, "PRM.exe"));
+            foreach (var x in Process.GetProcessesByName("PRM"))
+            {
+                string onde = null;
+                try { onde = x.MainModule.FileName; } catch (Exception) { }        // running as administrator: assume it is this one
+                if (onde == null || string.Equals(onde, exe, StringComparison.OrdinalIgnoreCase)) throw new Aviso("O jogo está aberto. Feche o jogo e tente de novo.");
+            }
+        }
+
+        // ---- what is published
+
+        /// <summary>The newest version on GitHub, or null without internet.</summary>
+        public static Pacote Publicado()
+        {
+            try
+            {
+                string t = "?t=" + DateTime.UtcNow.Ticks; byte[] m = Baixar("versao.txt" + t);
+                if (!Assinado(m, Baixar("versao.sig" + t))) return null;
+                var p = Pacote.Ler(Encoding.UTF8.GetString(m)); return p;
+            }
+            catch (Exception) { return null; }
+        }
+
+        static bool Assinado(byte[] texto, byte[] assinatura)
+        {
+            using (var r = new RSACryptoServiceProvider()) { r.PersistKeyInCsp = false; r.FromXmlString(Chave); return r.VerifyData(texto, "SHA256", assinatura); }
+        }
+
+        static byte[] Tudo(Stream s) { using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
+
+        static byte[] Baixar(string arquivo)
+        {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;      // TLS 1.2, which .NET 4 does not name
+            var r = (HttpWebRequest)WebRequest.Create(Origem + arquivo);
+            r.UserAgent = "refuge-ptbr"; r.Timeout = r.ReadWriteTimeout = 15000;
+            using (var a = r.GetResponse()) using (var s = a.GetResponseStream()) return Tudo(s);
+        }
+
+        static byte[] Abrir(byte[] gz) { using (var g = new GZipStream(new MemoryStream(gz), CompressionMode.Decompress)) return Tudo(g); }
+
+        static string Sha(byte[] b)
+        {
+            using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant();
+        }
+
+        // ---- turn on, update, turn off. The app never writes a program: the module comes in the zip and only changes place; the internet brings texts.
+
+        /// <summary>Turns the translation on, with the texts of "novo" when it is newer. Returns the version that is on.</summary>
+        public static Version Instalar(string p, Pacote novo, Action<string> diz)
+        {
+            if (!EhPastaDoJogo(p)) throw new Aviso("Não achei o jogo nesta pasta.");
+            ExigirJogoFechado(p);
+            var tem = NaPasta(p); string modulo = File.Exists(Guardado(p)) ? Guardado(p) : Asi(p);
+            if (tem == null) throw new Aviso("Falta a pasta PTBR. Extraia o zip inteiro na pasta do jogo: o aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe. Se a pasta está aí, o antivírus pode ter apagado o ptbr.asi.");
+            if (novo != null && novo.Versao > tem.Versao && !PedeZip(p, novo))
+            {
+                diz("Baixando a atualização..."); byte[] textos, conquistas; string v = novo.Versao + "/";
+                try
+                {
+                    textos = Abrir(Baixar(v + "textos.gz")); conquistas = Abrir(Baixar(v + "conquistas.gz"));
+                    if (Sha(textos) != novo.Textos || Sha(conquistas) != novo.Conquistas) throw new InvalidDataException("arquivo incompleto");
+                }
+                catch (Exception e)
+                {
+                    if (e is UnauthorizedAccessException) throw;
+                    throw new Aviso("Não consegui baixar a atualização agora. Confira a internet e tente de novo. (" + e.Message + ")");
+                }
+                Gravar(Textos(p), textos); Gravar(Prontas(p), conquistas); Gravar(Marca(p), Encoding.UTF8.GetBytes(novo.Texto)); tem = novo;
+            }
+            if (Sha(File.ReadAllBytes(modulo)) != tem.Modulo || Sha(File.ReadAllBytes(Textos(p))) != tem.Textos) throw new Aviso("Os arquivos da pasta PTBR não estão inteiros. Baixe o zip de novo e extraia na pasta do jogo, por cima.");
+            diz("Instalando...");
+            Conquistar(p, tem);
+            if (modulo != Asi(p)) { if (File.Exists(Asi(p))) File.Delete(Asi(p)); File.Move(modulo, Asi(p)); }
+            return tem.Versao;
+        }
+
+        /// <summary>True when a published version needs a new zip, because its module is another one or it asks for a newer app.</summary>
+        public static bool PedeZip(string p, Pacote novo)
+        {
+            var tem = NaPasta(p); return tem != null && novo != null && novo.Versao > tem.Versao && (novo.Modulo != tem.Modulo || novo.App > System.Reflection.Assembly.GetExecutingAssembly().GetName().Version);
+        }
+
+        /// <summary>The game reads the achievements before it loads the module, so the ready file goes in now, when the game has
+        /// the English one it was made from. After a patch that changed that file, the module does it by itself on the next start.</summary>
+        static void Conquistar(string p, Pacote pacote)
+        {
+            string atual = Path.Combine(p, "System", Conquistas), original = Path.Combine(Pasta(p), Conquistas);
+            if (!File.Exists(atual) || !File.Exists(Prontas(p))) return;
+            byte[] b = File.ReadAllBytes(Traduzido(atual) && File.Exists(original) ? original : atual);
+            byte[] prontas = File.ReadAllBytes(Prontas(p));
+            if (Sha(b) != pacote.ConquistasDe || Sha(prontas) != pacote.Conquistas) { File.SetAttributes(atual, FileAttributes.Normal); return; }
+            Gravar(original, b); Gravar(atual, prontas);
+        }
+
+        /// <summary>Writes beside the old file and then swaps, so a full disk or a power cut never leaves half a file.</summary>
+        static void Gravar(string destino, byte[] b)
+        {
+            string novo = destino + ".novo";
+            File.WriteAllBytes(novo, b);
+            if (File.Exists(destino)) { File.SetAttributes(destino, FileAttributes.Normal); File.Delete(destino); }
+            File.Move(novo, destino);
+        }
+
+        public static void Remover(string p, Action<string> diz)
+        {
+            if (!EhPastaDoJogo(p)) throw new Aviso("Não achei o jogo nesta pasta.");
+            ExigirJogoFechado(p);
+            diz("Removendo...");
+            string original = Path.Combine(Pasta(p), Conquistas), atual = Path.Combine(p, "System", Conquistas);
+            if (File.Exists(original) && File.Exists(atual) && Traduzido(atual)) Gravar(atual, File.ReadAllBytes(original));     // a newer file from a patch stays as it is
+            if (File.Exists(atual) && Traduzido(atual)) throw new Aviso("Não consegui devolver as conquistas em inglês. Nada mais foi removido.");
+            if (File.Exists(original)) File.Delete(original);
+            if (!File.Exists(Asi(p))) return;
+            if (File.Exists(Guardado(p))) File.Delete(Asi(p)); else { Directory.CreateDirectory(Pasta(p)); File.Move(Asi(p), Guardado(p)); }
+        }
+
+        static bool Traduzido(string f)
+        {
+            var b = File.ReadAllBytes(f); int n = Math.Min(b.Length, 17);
+            return Encoding.ASCII.GetString(b, b.Length - n, n).StartsWith("\n--PTBR ");
+        }
+
+        /// <summary>False when a patch changed the game's executable and the module in the folder does not know it yet.</summary>
+        public static bool Compativel(string p)
+        {
+            string pontos; try { pontos = Pacote.Ler(File.ReadAllText(Marca(p))).Pontos; } catch (Exception) { return true; }
+            byte[] b; using (var f = new FileStream(Path.Combine(p, "PRM.exe"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) b = Tudo(f);
+            try
+            {
+                int pe = BitConverter.ToInt32(b, 0x3c), n = BitConverter.ToUInt16(b, pe + 6), sec = pe + 24 + BitConverter.ToUInt16(b, pe + 20);
+                foreach (var ponto in pontos.Split(','))                          // rva:bytes, with .. for a byte that may change
+                {
+                    if (ponto == "") continue;
+                    var x = ponto.Split(':'); long rva = Convert.ToInt64(x[0], 16); bool achou = false;
+                    for (int i = 0; i < n && !achou; i++)
+                    {
+                        long d = rva - BitConverter.ToUInt32(b, sec + 40 * i + 12); if (d < 0 || d >= BitConverter.ToUInt32(b, sec + 40 * i + 16)) continue;
+                        long em = BitConverter.ToUInt32(b, sec + 40 * i + 20) + d; achou = true;
+                        for (int j = 0; j < x[1].Length / 2; j++) { string h = x[1].Substring(2 * j, 2); if (h != ".." && b[em + j] != Convert.ToByte(h, 16)) return false; }
+                    }
+                    if (!achou) return false;
+                }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Opens the game the way the player always does: through the patcher.</summary>
+        public static void Jogar(string p)
+        {
+            string exe = Path.Combine(p, "_RefugePatcher.exe");
+            if (!File.Exists(exe)) throw new Aviso("Não achei o _RefugePatcher.exe nesta pasta.");
+            Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = p, UseShellExecute = true });
+        }
+    }
+}

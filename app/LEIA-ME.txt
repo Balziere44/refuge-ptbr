@@ -1,0 +1,31 @@
+REFUGE EM PORTUGUÊS
+
+1. Extraia o zip inteiro na pasta do jogo, a mesma onde fica o PRM.exe.
+   O "Refuge PT-BR.exe" e a pasta PTBR precisam ficar juntos ali.
+2. Feche o jogo.
+3. Dê dois cliques em "Refuge PT-BR.exe" e clique em Instalar em português.
+4. Abra o jogo pelo patcher, como sempre.
+
+ATUALIZAR
+Abra o "Refuge PT-BR.exe" de novo. Se tiver versão nova, aparece o botão Atualizar.
+O botão Jogar também procura atualização antes de abrir o patcher.
+
+REMOVER
+Abra o "Refuge PT-BR.exe" e clique em Remover. O jogo volta para o inglês.
+Para apagar de vez, depois disso apague a pasta PTBR e o aplicativo.
+
+O QUE FICA EM INGLÊS
+Nomes de itens, skills, classes, monstros e mapas, para você conversar com todo mundo
+e achar tudo no site e no market. Alguns botões do jogo são imagens e também ficam em inglês.
+
+O WINDOWS AVISOU QUE NÃO CONHECE O PROGRAMA?
+O aviso aparece porque o arquivo é novo e não tem assinatura paga.
+Clique em Mais informações e em Executar assim mesmo.
+
+O ANTIVÍRUS BLOQUEOU?
+Não desligue o antivírus. Mande um print do aviso para o Balziere antes de liberar o arquivo.
+
+ACHOU ALGO ERRADO?
+Mande um print para o Balziere no Discord do Refuge.
+
+Projeto de fã, gratuito e sem ligação oficial com o jogo.
