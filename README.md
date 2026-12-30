@@ -6,7 +6,7 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 ## Instalar
 
-**Versão em teste.** O Microsoft Defender está acusando o `Refuge PT-BR.exe` em alguns PCs, com nomes como `Wacatac.B!ml`. Achamos que é alarme falso e vamos pedir a revisão da Microsoft. Se ele acusar no seu, não libere: espere a resposta aqui.
+**Versão atual: 1.0.5.** O Microsoft Defender acusa o `Refuge PT-BR.exe` em alguns PCs, com nomes como `Wacatac.B!ml`. Não encontramos nada malicioso no programa e tratamos como alarme falso. Se acontecer com você, leia [Antivírus](#antivírus) antes de decidir.
 
 1. [Baixe o Refuge-PT-BR.zip](https://github.com/Balziere44/refuge-ptbr/releases/latest/download/Refuge-PT-BR.zip).
 2. Feche o jogo e extraia o zip inteiro na pasta dele, a mesma do `PRM.exe`. O `Refuge PT-BR.exe` e a pasta `PTBR` ficam juntos ali.
@@ -45,7 +45,9 @@ O programa é novo, não tem assinatura paga e troca textos na memória do jogo.
 - **Arquivos:** só mexe no `ptbr.asi`, na pasta `PTBR`, na lista de conquistas do jogo e nele mesmo, quando se atualiza.
 - **Windows:** não mexe no registro e não inicia junto com o computador. Só pede administrador se a pasta do jogo for protegida, e pergunta antes. Os únicos programas que ele abre são o patcher do Refuge, no botão Jogar, e ele mesmo, depois de se atualizar. Os links abrem no seu navegador.
 
-Não desligue o antivírus. Se ele reclamar, mande um print para o Balziere. Para saber se o seu zip é o original, compare a soma dele com a que está na [página da versão](https://github.com/Balziere44/refuge-ptbr/releases/latest). No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
+**Se ele acusar o aplicativo,** não desligue o antivírus. Mande um print para o Balziere, que explica como liberar só este programa. Antes de liberar, confira se o seu zip é o original. Se preferir não liberar, tudo bem: o jogo continua funcionando em inglês, como sempre.
+
+Para saber se o seu zip é o original, compare a soma dele com a que está na [página da versão](https://github.com/Balziere44/refuge-ptbr/releases/latest). No PowerShell: `Get-FileHash "Refuge-PT-BR.zip"`.
 
 **Quer conferir pelo código?** Quem monta o zip é o GitHub, não o meu computador: ele [compila o código desta página](.github/workflows/release.yml), testa com o Microsoft Defender, publica e assina um [comprovante](https://github.com/Balziere44/refuge-ptbr/attestations) de que o arquivo saiu daqui. Com o `gh` instalado: `gh attestation verify Refuge-PT-BR.zip --repo Balziere44/refuge-ptbr`.
 
