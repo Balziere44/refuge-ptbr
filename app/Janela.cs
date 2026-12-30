@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Instala, atualiza e remove a tradução do Refuge para português")]
 [assembly: AssemblyProduct("Refuge PT-BR")]
 [assembly: AssemblyCompany("Balziere")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace RefugePtBr
 {
@@ -105,12 +105,11 @@ namespace RefugePtBr
             site = Elo("Ajuda e novidades", 398, 386, 130, ContentAlignment.TopRight); site.LinkClicked += delegate { Abrir(Nucleo.Site); };
             Controls.Add(capa); Controls.Add(barra);
 
-            instalar.Click += delegate { if (pasta == null) Escolher(); else if (Nucleo.PedeZip(pasta, online)) Abrir(Nucleo.Site); else if (Nucleo.NaPasta(pasta) == null) Mostrar(); else Instalar(false); };
+            instalar.Click += delegate { if (pasta == null) Escolher(); else if (Nucleo.PedeZip(pasta, online)) Abrir(Nucleo.Site); else if (Nucleo.NaPasta(pasta) == null) { if (Longe()) { Abrir(pasta); Abrir(Aqui); } Mostrar(); } else Instalar(false); };
             remover.Click += delegate { Tirar(); };
             jogar.Click += delegate { if (Atrasada() && !Nucleo.PedeZip(pasta, online)) Instalar(true); else Jogar(); };
 
-            string aqui = AppDomain.CurrentDomain.BaseDirectory;
-            pasta = Nucleo.EhPastaDoJogo(pedida) ? pedida : Nucleo.EhPastaDoJogo(aqui) ? aqui : null;
+            pasta = Nucleo.EhPastaDoJogo(pedida) ? pedida : Nucleo.EhPastaDoJogo(Aqui) ? Aqui : null;
         }
 
         Label Texto(string t, int x, int y, int w, int h, float corpo, Color cor, bool forte)
@@ -144,15 +143,17 @@ namespace RefugePtBr
             if (pasta == null)
             {
                 tem = null; titulo.Text = "Não achei o jogo nesta pasta";
-                detalhe.Text = "Coloque este arquivo dentro da pasta do Refuge, onde fica o PRM.exe, ou escolha a pasta aqui embaixo.";
+                detalhe.Text = "A tradução precisa ficar na pasta do Refuge, onde está o PRM.exe. Clique no botão e mostre onde ela fica.";
                 instalar.Text = "Escolher a pasta do jogo"; instalar.Enabled = true; remover.Enabled = jogar.Enabled = false; return;
             }
             tem = Nucleo.Instalada(pasta, out inteira); var aqui = Nucleo.NaPasta(pasta); instalar.Enabled = true; remover.Enabled = tem != null; jogar.Enabled = tem != null;
             jogar.Text = "Jogar";
             if (tem == null && aqui == null)
             {
-                titulo.Text = "Falta a pasta PTBR"; instalar.Text = "Procurar de novo";
-                detalhe.Text = "Extraia o zip inteiro na pasta do jogo. O aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe.";
+                bool longe = Longe();
+                titulo.Text = longe ? "Achei o jogo. Falta um passo" : "Falta a pasta PTBR"; instalar.Text = longe ? "Abrir as duas pastas" : "Procurar de novo";
+                detalhe.Text = longe ? "Clique no botão e arraste a pasta PTBR e o Refuge PT-BR.exe para a pasta do jogo. Quando chegarem, o botão de instalar aparece aqui."
+                    : "Extraia o zip inteiro na pasta do jogo. O aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe.";
             }
             else if (Nucleo.PedeZip(pasta, online))
             {
@@ -177,6 +178,13 @@ namespace RefugePtBr
             }
             jogar.Font = new Font("Segoe UI Semibold", jogar.Text.Length > 8 ? 8.5f : 10.5f);
         }
+
+        static readonly string Aqui = AppDomain.CurrentDomain.BaseDirectory;
+        /// <summary>The zip was extracted away from the game, such as in Downloads.</summary>
+        bool Longe() { return pasta != null && Nucleo.NaPasta(Aqui) != null && !string.Equals(Path.GetFullPath(pasta).TrimEnd('\\'), Aqui.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+
+        /// <summary>Back from Explorer: the folder may have arrived.</summary>
+        protected override void OnActivated(EventArgs e) { base.OnActivated(e); if (!ocupado && pasta != null && tem == null && instalar.Text != "Instalar em português" && Nucleo.NaPasta(pasta) != null) Mostrar(); }
 
         void Escolher()
         {

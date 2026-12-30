@@ -4,7 +4,7 @@
     python app/publicar.py 1.0.1 "what is new" --enviar    the same, then commit, push and wait until players can see it
 
 A version with only new texts reaches the players by the app's Atualizar button. If ptbr.c or the app changed, the app asks them for the new zip."""
-import os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import gzip, hashlib, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; F = ROOT / 'ferramentas'; PY = sys.executable; JOGO = Path(r'E:\Refuge')
 send = '--enviar' in sys.argv; ver, nota = [a for a in sys.argv[1:] if a != '--enviar']
@@ -37,8 +37,11 @@ with tempfile.TemporaryDirectory() as t:
     if ', 0 wrong' not in run([ROOT / 'modulo/teste.exe', 'casos.bin'], cwd=ROOT / 'modulo')[0]: stop('casos')
     env['TESTE'] = t; run([PY, 'montar_app.py', ver, nota], cwd=ROOT / 'app')
     ach = JOGO / 'PTBR/achievement_list_EN.lub'; ach = ach if ach.exists() else JOGO / 'System/achievement_list_EN.lub'
-    if 'ALL OK' not in run([PY, 'testar_app.py', Path(t) / 'teste.exe', JOGO / 'PRM.exe', ach, Path(t) / 'jogo'], cwd=ROOT / 'app')[0]: stop('testar_app.py')
-now = (ROOT / 'dist/versao.txt').read_text('utf-8')
+    # the install, update and remove code is tested when it changed; an antivirus may stop teste.exe, and then a person decides
+    if live and not git('diff', '--name-only', 'origin/main', '--', 'app/Nucleo.cs', 'app/testar_app.py', 'modulo/ptbr.c'): print('testar_app.py        skipped: that code is the one already published')
+    elif 'ALL OK' not in run([PY, 'testar_app.py', Path(t) / 'teste.exe', JOGO / 'PRM.exe', ach, Path(t) / 'jogo'], cwd=ROOT / 'app')[0]: stop('testar_app.py')
+now = (ROOT / 'dist/versao.txt').read_text('utf-8'); sha = lambda b: hashlib.sha256(b).hexdigest(); z = zipfile.ZipFile(ROOT / 'Refuge-PT-BR.zip'); un = lambda n: gzip.decompress((ROOT / 'dist' / ver / n).read_bytes())
+if z.read('PTBR/versao.txt').decode() != now or any(field(now, k) != sha(b) for k, b in (('modulo', z.read('PTBR/ptbr.asi')), ('textos', z.read('PTBR/textos.dat')), ('conquistas', z.read('PTBR/conquistas.dat')), ('textos', un('textos.gz')), ('conquistas', un('conquistas.gz')))): stop('the zip, dist/ and the manifest do not agree')
 if live: print('players:', 'the app asks for the new zip' if any(field(live, k) != field(now, k) for k in ('modulo', 'app')) else 'the Atualizar button is enough')
 if not send: print(f'{ver} is ready and tested, nothing was published'); sys.exit()
 

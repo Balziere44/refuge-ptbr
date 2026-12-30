@@ -2,6 +2,7 @@ REFUGE EM PORTUGUÊS
 
 1. Extraia o zip inteiro na pasta do jogo, a mesma onde fica o PRM.exe.
    O "Refuge PT-BR.exe" e a pasta PTBR precisam ficar juntos ali.
+   Extraiu em outro lugar? Abra o aplicativo, mostre a pasta do jogo e siga o que ele pedir.
 2. Feche o jogo.
 3. Dê dois cliques em "Refuge PT-BR.exe" e clique em Instalar em português.
 4. Abra o jogo pelo patcher, como sempre.
