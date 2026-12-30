@@ -15,11 +15,11 @@ Tradução do Refuge para português brasileiro, para quem ainda não lê inglê
 
 **Apareceu "O Windows protegeu o computador"?** Essa tela azul não diz que achou vírus. Ela aparece porque o programa é novo e não tem assinatura paga. Se você baixou por esta página, clique em **Mais informações** e em **Executar assim mesmo**. Se o aviso falar em **ameaça** ou **trojan**, é outra coisa: pare e veja [Antivírus](#antivírus).
 
-Extraiu em outro lugar? Abra o aplicativo, mostre a pasta do jogo e siga o que ele pedir.
+**Extraiu em outro lugar?** Também serve. Abra o aplicativo, mostre a pasta do jogo e clique em **Instalar em português**: ele copia para lá o que precisa. Guarde o aplicativo com a pasta `PTBR` dele, para atualizar e remover depois.
 
 **Atualizar:** abra o aplicativo de novo. Se tiver versão nova, aparece o botão **Atualizar**. De vez em quando a versão nova pede o zip de novo, e o aplicativo avisa.
 
-**Remover:** abra o aplicativo e clique em **Remover**. O jogo volta para o inglês. Para apagar de vez, depois disso apague a pasta `PTBR` e o aplicativo.
+**Remover:** abra o aplicativo e clique em **Remover**. O jogo volta para o inglês. Para apagar de vez, depois disso apague a pasta `PTBR` do jogo e o aplicativo.
 
 ## O que fica em português
 

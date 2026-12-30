@@ -10,8 +10,8 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(web))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 app = subprocess.Popen([str(exe), '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding='utf-8')       # one process for all of it: twenty launches in a row look like malware to an antivirus
-def run(cmd, folder=game, base=f'http://127.0.0.1:{srv.server_port}/'):
-    app.stdin.write(f'{cmd}\t{folder}\t{base}\n'); app.stdin.flush(); l = app.stdout.readline()
+def run(cmd, folder=game, base=f'http://127.0.0.1:{srv.server_port}/', zipped=''):
+    app.stdin.write(f'{cmd}\t{folder}\t{base}' + (f'\t{zipped}' if zipped else '') + '\n'); app.stdin.flush(); l = app.stdout.readline()
     if not l: sys.exit(f'the app died, exit code {app.wait()}')
     r, s = l.rstrip('\n').split('\t', 1); return int(r), s
 def check(what, good, saw=''):
@@ -50,4 +50,12 @@ b = bytearray(prm.read_bytes()); i = b.find(bytes.fromhex('558bec83ec188d45fc565
 r, s = run('instalar', folder=web); check('wrong folder says so', r == 2 and 'Não achei o jogo' in s, s)
 os.chmod(A, 0o444); r, s = run('instalar', base=NONET); check('read-only achievements', r == 0 and b'--PTBR' in A.read_bytes()[-20:], (r, s)); os.chmod(A, 0o666); run('remover')
 stub = game / 'PRM.exe'; shutil.copy(r'C:\Windows\SysWOW64\PING.EXE', stub); p = subprocess.Popen([str(stub), '-n', '30', '127.0.0.1'], stdout=subprocess.DEVNULL); r, s = run('instalar'); p.kill(); p.wait(); check('game open is refused', r == 2 and 'aberto' in s, (r, s))
+# the zip extracted somewhere else, such as Downloads: the app copies the folder PTBR to the game
+shutil.copy(prm, game / 'PRM.exe'); shutil.rmtree(game / 'PTBR'); ON.unlink(missing_ok=True); A.write_bytes(orig); away = tmp / 'Transferências'; shutil.rmtree(away, ignore_errors=True); shutil.copytree(ROOT / 'pacote/PTBR', away / 'PTBR'); zipped = {p.name: p.read_bytes() for p in (away / 'PTBR').iterdir()}
+r, s = run('instalar', base=NONET, zipped=away); check('zip extracted elsewhere: copies and installs', r == 0 and f'versao {V} inteira True' in s and ON.read_bytes() == asi and A.read_bytes() == t and {p.name: p.read_bytes() for p in (away / 'PTBR').iterdir()} == zipped, (r, s))
+r, s = run('remover'); check('and turns off', r == 0 and A.read_bytes() == orig and not ON.exists() and OFF.exists(), (r, s)); run('instalar', base=NONET, zipped=away); ON.write_bytes(asi[:-1] + b'x')
+r, s = run('instalar', base=NONET, zipped=away); check('and repairs a broken install', r == 0 and 'inteira True' in s and ON.read_bytes() == asi, (r, s))
+m = game / 'PTBR/versao.txt'; old = asi + b'old'; ON.write_bytes(old); m.write_text(m.read_text('utf-8').replace(f'versao={V}', 'versao=0.9.0').replace(sha(asi), sha(old)), 'utf-8', newline='\n')
+r, s = run('instalar', base=NONET, zipped=away); check('and brings a new module over an old version', r == 0 and f'versao {V} inteira True' in s and ON.read_bytes() == asi, (r, s))
+run('remover'); shutil.rmtree(game / 'PTBR'); (away / 'PTBR/textos.dat').write_bytes(txt[:5000]); r, s = run('instalar', base=NONET, zipped=away); check('a broken zip is refused and nothing is copied', r == 2 and not (game / 'PTBR').exists(), (r, s))
 print('ALL OK' if ok else 'FAILED'); app.stdin.close(); srv.shutdown()

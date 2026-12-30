@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Instala, atualiza e remove a tradução do Refuge para português")]
 [assembly: AssemblyProduct("Refuge PT-BR")]
 [assembly: AssemblyCompany("Balziere")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyFileVersion("1.0.3.0")]
 
 namespace RefugePtBr
 {
@@ -40,7 +40,7 @@ namespace RefugePtBr
                 var a = l.Split('\t'); string p = a[1], saida = ""; int r = 0; Nucleo.Origem = a[2];
                 try
                 {
-                    if (a[0] == "instalar") saida = "" + Nucleo.Instalar(p, Nucleo.Publicado(), (x) => { });
+                    if (a[0] == "instalar") saida = "" + Nucleo.Instalar(p, a.Length > 3 ? a[3] : p, Nucleo.Publicado(), (x) => { });
                     else if (a[0] == "remover") Nucleo.Remover(p, (x) => { });
                     bool inteira; var v = Nucleo.Instalada(p, out inteira);
                     saida += " | versao " + v + " inteira " + inteira + (v != null && inteira ? " compativel " + Nucleo.Compativel(p) : "");
@@ -105,11 +105,11 @@ namespace RefugePtBr
             site = Elo("Ajuda e novidades", 398, 386, 130, ContentAlignment.TopRight); site.LinkClicked += delegate { Abrir(Nucleo.Site); };
             Controls.Add(capa); Controls.Add(barra);
 
-            instalar.Click += delegate { if (pasta == null) Escolher(); else if (Nucleo.PedeZip(pasta, online)) Abrir(Nucleo.Site); else if (Nucleo.NaPasta(pasta) == null) { if (Longe()) { Abrir(pasta); Abrir(Aqui); } Mostrar(); } else Instalar(false); };
+            instalar.Click += delegate { if (pasta == null) Escolher(); else if (PedeZip()) Abrir(Nucleo.Site); else if (!Nucleo.Traz(Aqui, pasta) && Nucleo.NaPasta(pasta) == null) Mostrar(); else Instalar(false); };
             remover.Click += delegate { Tirar(); };
-            jogar.Click += delegate { if (Atrasada() && !Nucleo.PedeZip(pasta, online)) Instalar(true); else Jogar(); };
+            jogar.Click += delegate { if (Atrasada() && !PedeZip()) Instalar(true); else Jogar(); };
 
-            pasta = Nucleo.EhPastaDoJogo(pedida) ? pedida : Nucleo.EhPastaDoJogo(Aqui) ? Aqui : null;
+            pasta = Nucleo.EhPastaDoJogo(pedida) ? pedida : Nucleo.EhPastaDoJogo(Aqui) ? Aqui : Nucleo.Lembrada(Aqui); if (!Nucleo.EhPastaDoJogo(pasta)) pasta = null;
         }
 
         Label Texto(string t, int x, int y, int w, int h, float corpo, Color cor, bool forte)
@@ -134,7 +134,10 @@ namespace RefugePtBr
             Fundo_(delegate { online = Nucleo.Publicado(); }, delegate { consultou = true; if (!ocupado) Mostrar(); });
         }
 
-        bool Atrasada() { return tem != null && (!inteira || (online != null && online.Versao > tem)); }
+        /// <summary>The newest package at hand: the one in the game folder, the one that came in the zip beside this app, or the published one.</summary>
+        Pacote Nova() { var n = Nucleo.NaPasta(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta); return n == null || (online != null && online.Versao > n.Versao) ? online : n; }
+        bool PedeZip() { return Nucleo.PedeZip(Nucleo.Traz(Aqui, pasta) ? Aqui : pasta, online); }
+        bool Atrasada() { var n = Nova(); return tem != null && (!inteira || (n != null && n.Versao > tem)); }
 
         /// <summary>Reads the folder again and says how things are.</summary>
         void Mostrar()
@@ -146,29 +149,27 @@ namespace RefugePtBr
                 detalhe.Text = "A tradução precisa ficar na pasta do Refuge, onde está o PRM.exe. Clique no botão e mostre onde ela fica.";
                 instalar.Text = "Escolher a pasta do jogo"; instalar.Enabled = true; remover.Enabled = jogar.Enabled = false; return;
             }
-            tem = Nucleo.Instalada(pasta, out inteira); var aqui = Nucleo.NaPasta(pasta); instalar.Enabled = true; remover.Enabled = tem != null; jogar.Enabled = tem != null;
+            tem = Nucleo.Instalada(pasta, out inteira); bool traz = Nucleo.Traz(Aqui, pasta); var nova = Nova(); instalar.Enabled = true; remover.Enabled = tem != null; jogar.Enabled = tem != null;
             jogar.Text = "Jogar";
-            if (tem == null && aqui == null)
+            if (tem == null && !traz && Nucleo.NaPasta(pasta) == null)
             {
-                bool longe = Longe();
-                titulo.Text = longe ? "Achei o jogo. Falta um passo" : "Falta a pasta PTBR"; instalar.Text = longe ? "Abrir as duas pastas" : "Procurar de novo";
-                detalhe.Text = longe ? "Clique no botão e arraste a pasta PTBR e o Refuge PT-BR.exe para a pasta do jogo. Quando chegarem, o botão de instalar aparece aqui."
-                    : "Extraia o zip inteiro na pasta do jogo. O aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe.";
+                titulo.Text = "Falta a pasta PTBR"; instalar.Text = "Procurar de novo";
+                detalhe.Text = "Extraia o zip inteiro. O aplicativo e a pasta PTBR precisam ficar juntos.";
             }
-            else if (Nucleo.PedeZip(pasta, online))
+            else if (PedeZip())
             {
                 titulo.Text = "Saiu um pacote novo"; instalar.Text = "Baixar o pacote novo"; jogar.Enabled = tem != null;
-                detalhe.Text = "A versão " + online.Versao + " precisa do zip novo. Baixe, extraia na pasta do jogo por cima e abra este aplicativo de novo." + (online.Notas != "" ? " " + online.Notas : "");
+                detalhe.Text = "A versão " + online.Versao + " precisa do zip novo. Baixe, extraia e abra o aplicativo que vem nele." + (online.Notas != "" ? " " + online.Notas : "");
             }
             else if (tem == null)
             {
                 titulo.Text = "Pronto para instalar"; instalar.Text = "Instalar em português";
-                detalhe.Text = "Versão " + (online != null && online.Versao > aqui.Versao ? online : aqui).Versao + ". Descrições de skills e itens, buffs, NPCs, conquistas e menus em português. Nomes de skills, itens, monstros e mapas ficam em inglês.";
+                detalhe.Text = "Versão " + nova.Versao + ". Descrições de skills e itens, buffs, NPCs, conquistas e menus em português. Nomes de skills, itens, monstros e mapas ficam em inglês.";
             }
             else if (Atrasada())
             {
                 titulo.Text = inteira ? "Tem atualização da tradução" : "A tradução precisa ser reinstalada"; instalar.Text = inteira ? "Atualizar" : "Reinstalar"; jogar.Text = "Atualizar e jogar";
-                detalhe.Text = inteira ? "Você tem a " + tem + " e já saiu a " + online.Versao + "." + (online.Notas != "" ? " " + online.Notas : "") : "Falta um arquivo ou ele mudou desde a instalação. Se não der certo, baixe o zip de novo e extraia por cima.";
+                detalhe.Text = inteira ? "Você tem a " + tem + " e já saiu a " + nova.Versao + "." + (nova.Notas != "" ? " " + nova.Notas : "") : "Falta um arquivo ou ele mudou desde a instalação. Se não der certo, baixe o zip de novo e extraia por cima.";
             }
             else
             {
@@ -180,8 +181,8 @@ namespace RefugePtBr
         }
 
         static readonly string Aqui = AppDomain.CurrentDomain.BaseDirectory;
-        /// <summary>The zip was extracted away from the game, such as in Downloads.</summary>
-        bool Longe() { return pasta != null && Nucleo.NaPasta(Aqui) != null && !string.Equals(Path.GetFullPath(pasta).TrimEnd('\\'), Aqui.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+        /// <summary>This app is away from the game, such as in Downloads.</summary>
+        bool Longe() { return !string.Equals(Path.GetFullPath(pasta).TrimEnd('\\'), Aqui.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
 
         /// <summary>Back from Explorer: the folder may have arrived.</summary>
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); if (!ocupado && pasta != null && tem == null && instalar.Text != "Instalar em português" && Nucleo.NaPasta(pasta) != null) Mostrar(); }
@@ -202,12 +203,13 @@ namespace RefugePtBr
             Trabalhar(delegate
             {
                 online = Nucleo.Publicado() ?? online; consultou = true; bool boa; var v = Nucleo.Instalada(pasta, out boa);
-                if (v == null || !boa || (online != null && online.Versao > v)) Nucleo.Instalar(pasta, online, Dizer);
+                if (v == null || !boa || Nucleo.Traz(Aqui, pasta) || (online != null && online.Versao > v)) Nucleo.Instalar(pasta, Aqui, online, Dizer);
+                if (Longe()) Nucleo.Lembrar(Aqui, pasta);
             }, delegate
             {
                 Mostrar();
                 if (depoisJoga) { Jogar(); return; }
-                if (!ja && tem != null && inteira) { titulo.Text = "Instalado. Bom jogo!"; detalhe.Text = "Abra o jogo pelo patcher, como sempre, ou pelo botão Jogar. Se algum texto aparecer em inglês, me avisa."; }
+                if (!ja && tem != null && inteira) { titulo.Text = "Instalado. Bom jogo!"; detalhe.Text = "Abra o jogo pelo patcher, como sempre, ou pelo botão Jogar. " + (Longe() ? "Guarde este aplicativo com a pasta PTBR dele: é por aqui que você atualiza e remove." : "Se algum texto aparecer em inglês, me avisa."); }
                 else if (tem != antes && inteira) titulo.Text = "Atualizado para a " + tem;
             });
         }
@@ -215,7 +217,7 @@ namespace RefugePtBr
         void Tirar()
         {
             if (MessageBox.Show(this, "Remover a tradução? O jogo volta para o inglês.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            Trabalhar(delegate { Nucleo.Remover(pasta, Dizer); }, delegate { Mostrar(); titulo.Text = "Tradução removida"; detalhe.Text = "O jogo voltou para o inglês. Para usar de novo, é só instalar. Para apagar de vez, apague a pasta PTBR e este aplicativo."; });
+            Trabalhar(delegate { Nucleo.Remover(pasta, Dizer); }, delegate { Mostrar(); titulo.Text = "Tradução removida"; detalhe.Text = "O jogo voltou para o inglês. Para usar de novo, é só instalar. Para apagar de vez, apague a pasta PTBR do jogo e este aplicativo."; });
         }
 
         void Jogar() { try { Nucleo.Jogar(pasta); Close(); } catch (Aviso a) { Falha(a); } catch (Win32Exception) { } }      // the player said no to Windows

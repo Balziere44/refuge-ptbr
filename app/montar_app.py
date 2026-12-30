@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as t:
     subprocess.run([str(ROOT / 'modulo/teste.exe'), 'conquistas', str(t) + '\\'], check=True, cwd=ROOT / 'modulo'); conq = f.read_bytes(); assert b'\n--PTBR ' in conq[-20:]
 (dist / 'conquistas.gz').write_bytes(gzip.compress(conq, 9, mtime=0))
 pontos = ','.join(f"{int(a, 16):x}:" + ''.join('..' if x == '0xcc' else x[2:] for x in re.findall(r'0x\w\w', b)) for a, b in re.findall(r'static const Spot \w+\s*= \{(0x\w+), \{([^}]+)\}', (ROOT / 'modulo/ptbr.c').read_text('utf-8'))); assert pontos.count(':') == 4
-app = re.search(r'AssemblyVersion\("([\d.]+)"\)', (APP / 'Janela.cs').read_text('utf-8'))[1]
+app = '1.0.2.0'                                                             # the oldest app that can install this version; an older one asks the player for the new zip
 man = f'versao={ver}\napp={app}\nmodulo={sha(asi)}\ntextos={sha(txt)}\nconquistas={sha(conq)}\nconquistas_de={sha(orig)}\npontos={pontos}\nnotas={notas}\n'
 (ROOT / 'dist/versao.txt').write_text(man, 'utf-8', newline='\n')
 subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(APP / 'assinar.ps1'), str(ROOT / 'dist/versao.txt')], check=True)

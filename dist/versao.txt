@@ -1,8 +1,8 @@
-versao=1.0.2
+versao=1.0.3
 app=1.0.2.0
 modulo=2d12f60f9037ac19f8f0cdcee15ecc930f9cb0620d8f94123a7ec4a7896bdbc8
 textos=fd1c81a9837755720cc6cbd173c0f4ffe51a55a2dd11efe5615852ba9e98ae04
 conquistas=f785885ab9ce566849fa19d2dd498efbb1b213f90dffd5396a016d64adc205ee
 conquistas_de=584a4d272238dc202ab1ac1712dac5c910542aec80901f0f0739ae39c7b329eb
 pontos=4996a0:558bec83ec188d45fc56578d793c506a,6d2f0:558bec83ec088b450cff75148945f88b,6d320:558bec81ec14020000a1........33c5,c4050:558bec6aff68........64a100000000
-notas=Instalação mais segura e aplicativo dez vezes menor.
+notas=Extraiu o zip fora da pasta do jogo? O aplicativo copia tudo para o lugar certo.

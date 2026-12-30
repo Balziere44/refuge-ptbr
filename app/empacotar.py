@@ -1,6 +1,6 @@
 """Make the zip of the version in dist/versao.txt, only from what is in this repository plus the two programs built from it:
 python empacotar.py <Refuge PT-BR.exe> <ptbr.asi> <out.zip>. Every file but the app has to match the sum in the signed manifest."""
-import gzip, hashlib, sys, zipfile
+import gzip, hashlib, subprocess, sys, zipfile
 from pathlib import Path
 APP = Path(__file__).resolve().parent; DIST = APP.parent / 'dist'
 
@@ -11,9 +11,10 @@ def zipar(exe, asi, out):
         'PTBR/ptbr.asi': Path(asi).read_bytes(), 'PTBR/textos.dat': un('textos.gz'), 'PTBR/versao.txt': man}
     for k, n in (('modulo', 'PTBR/ptbr.asi'), ('textos', 'PTBR/textos.dat'), ('conquistas', 'PTBR/conquistas.dat')):
         if hashlib.sha256(files[n]).hexdigest() != f[k]: raise SystemExit(f'{n} is not the one in the manifest')
+    d = subprocess.run(['git', 'log', '-1', '--format=%cd', '--date=format:%Y %m %d %H %M %S'], cwd=APP, check=True, capture_output=True, text=True).stdout      # the commit's date, so the same commit gives the same zip
     with zipfile.ZipFile(out, 'w') as z:
         for n, b in files.items():
-            i = zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, b, compresslevel=9)
+            i = zipfile.ZipInfo(n, tuple(map(int, d.split()))); i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, b, compresslevel=9)
     return files
 
 

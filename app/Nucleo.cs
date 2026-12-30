@@ -126,11 +126,38 @@ namespace RefugePtBr
 
         // ---- turn on, update, turn off. The app never writes a program: the module comes in the zip and only changes place; the internet brings texts.
 
-        /// <summary>Turns the translation on, with the texts of "novo" when it is newer. Returns the version that is on.</summary>
-        public static Version Instalar(string p, Pacote novo, Action<string> diz)
+        /// <summary>True when the zip was extracted at "de", away from the game, and the game at "p" has no translation, an older one or a broken one.</summary>
+        public static bool Traz(string de, string p)
+        {
+            if (string.Equals(Path.GetFullPath(de).TrimEnd('\\'), Path.GetFullPath(p).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) || !File.Exists(Guardado(de))) return false;
+            Pacote la = NaPasta(de), tem = NaPasta(p); if (la == null || tem == null || la.Versao != tem.Versao) return la != null && (tem == null || la.Versao > tem.Versao);
+            bool inteira; return Instalada(p, out inteira) != null && !inteira;
+        }
+
+        /// <summary>Copies the folder PTBR of the zip into the game folder, what the player would do by hand. The mark goes last: without it the folder does not count.</summary>
+        static void Trazer(string de, string p)
+        {
+            var la = NaPasta(de);
+            if (Sha(File.ReadAllBytes(Guardado(de))) != la.Modulo || Sha(File.ReadAllBytes(Textos(de))) != la.Textos || !File.Exists(Prontas(de))) throw new Aviso("Os arquivos do zip não estão inteiros. Baixe e extraia de novo.");
+            Directory.CreateDirectory(Pasta(p));
+            foreach (var f in new[] { "capa.png", "conquistas.dat", "textos.dat", "ptbr.asi", "versao.txt" })
+            {
+                string a = Path.Combine(Pasta(de), f), b = Path.Combine(Pasta(p), f); if (!File.Exists(a)) continue;
+                if (File.Exists(b)) File.SetAttributes(b, FileAttributes.Normal);
+                File.Copy(a, b, true);
+            }
+        }
+
+        /// <summary>The game folder this app was used with, when the app stays somewhere else.</summary>
+        public static string Lembrada(string de) { try { return File.ReadAllText(Path.Combine(Pasta(de), "jogo.txt")).Trim(); } catch (Exception) { return null; } }
+        public static void Lembrar(string de, string p) { try { File.WriteAllText(Path.Combine(Pasta(de), "jogo.txt"), p); } catch (Exception) { } }
+
+        /// <summary>Turns the translation on, with the texts of "novo" when it is newer. "de" is where the zip was extracted. Returns the version that is on.</summary>
+        public static Version Instalar(string p, string de, Pacote novo, Action<string> diz)
         {
             if (!EhPastaDoJogo(p)) throw new Aviso("Não achei o jogo nesta pasta.");
             ExigirJogoFechado(p);
+            if (Traz(de, p)) { diz("Copiando para a pasta do jogo..."); Trazer(de, p); }
             var tem = NaPasta(p); string modulo = File.Exists(Guardado(p)) ? Guardado(p) : Asi(p);
             if (tem == null) throw new Aviso("Falta a pasta PTBR. Extraia o zip inteiro na pasta do jogo: o aplicativo e a pasta PTBR ficam juntos, ao lado do PRM.exe. Se a pasta está aí, o antivírus pode ter apagado o ptbr.asi.");
             bool cortado = Sha(File.ReadAllBytes(Textos(p))) != tem.Textos;
